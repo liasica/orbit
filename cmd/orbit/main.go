@@ -5,12 +5,9 @@
 package main
 
 import (
-	"github.com/liasica/orbit/boot"
 	"github.com/liasica/orbit/cmd/orbit/internal/script"
 )
 
 func main() {
-	boot.Bootstrap("configs/config.yaml")
-
 	script.Run()
 }

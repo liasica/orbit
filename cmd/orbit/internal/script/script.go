@@ -5,56 +5,60 @@
 package script
 
 import (
-	"github.com/spf13/cobra"
+	"context"
+	"os"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/liasica/orbit/boot"
 	"github.com/liasica/orbit/config"
 )
 
-type CommandGroup interface {
-	Group() *cobra.Group
-	Command() *cobra.Command
+// 定义全局 flags
+var globalFlags = []cli.Flag{
+	&cli.StringFlag{
+		Name:    "config",
+		Aliases: []string{"c"},
+		Value:   "./configs/config.yaml",
+		Usage:   "配置文件路径, 例如: ./configs/config.yaml",
+	},
+}
+
+// initConfigHook 初始化配置的 Before 钩子
+var initConfigHook = func(ctx context.Context, c *cli.Command) (context.Context, error) {
+	// 全局参数：在任何子命令执行前初始化配置
+	cfgPath := c.String("config")
+	boot.Bootstrap(cfgPath)
+	return ctx, nil
+}
+
+// addGlobalFlags 为命令添加全局 flags 和配置初始化钩子
+func addGlobalFlags(cmd *cli.Command) *cli.Command {
+	cmd.Flags = append(globalFlags, cmd.Flags...)
+	// 为子命令添加 Before 钩子以初始化配置
+	if cmd.Before == nil {
+		cmd.Before = initConfigHook
+	}
+	return cmd
 }
 
 func Run() {
-	var (
-		configFile string
-	)
-
-	cmd := cobra.Command{
-		Use:               "orbit",
-		Short:             "极光出行协作工具",
-		CompletionOptions: cobra.CompletionOptions{DisableDefaultCmd: true},
-		Version:           config.GetVersion(),
-		PersistentPreRun: func(_ *cobra.Command, _ []string) {
-			boot.Bootstrap(configFile)
+	cmd := &cli.Command{
+		Name:                   "orbit",
+		Usage:                  "极光出行协作工具",
+		Version:                config.GetVersion(),
+		Flags:                  globalFlags,
+		UseShortOptionHandling: true,
+		Before:                 initConfigHook,
+		Commands: []*cli.Command{
+			// 服务端指令
+			addGlobalFlags(NewServer()),
+			// 云效指令
+			addGlobalFlags(NewYunxiao()),
+			// 用户指令
+			addGlobalFlags(NewUser()),
 		},
 	}
 
-	cmd.PersistentFlags().StringVarP(&configFile, "config", "c", "./configs/config.yaml", "配置文件路径, 例如: ./configs/config.yaml")
-
-	// 服务端指令
-	serverCmd := NewServer()
-
-	// 云效指令
-	yunxiaoCmd := NewYunxiao()
-
-	// 用户指令
-	userCmd := NewUser()
-
-	// 添加指令组
-	cmd.AddGroup(
-		serverCmd.Group(),
-		yunxiaoCmd.Group(),
-		userCmd.Group(),
-	)
-
-	// 添加子命令
-	cmd.AddCommand(
-		serverCmd.Command(),
-		yunxiaoCmd.Command(),
-		userCmd.Command(),
-	)
-
-	_ = cmd.Execute()
+	_ = cmd.Run(context.Background(), os.Args)
 }

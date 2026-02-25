@@ -5,56 +5,36 @@
 package script
 
 import (
-	"github.com/spf13/cobra"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/liasica/orbit/app"
 	"github.com/liasica/orbit/app/cron"
 )
 
-type Server struct {
-	cmd *cobra.Command
-}
-
-func (c *Server) Group() *cobra.Group {
-	return &cobra.Group{
-		ID:    "server",
-		Title: "服务端指令",
-	}
-}
-
-func (c *Server) Command() *cobra.Command {
-	return c.cmd
-}
-
-func NewServer() (c *Server) {
-	c = &Server{}
-
-	c.cmd = &cobra.Command{
-		Use:               "server",
-		Short:             "服务端相关指令",
-		GroupID:           c.Group().ID,
-		CompletionOptions: cobra.CompletionOptions{DisableDefaultCmd: true},
-	}
-
-	c.cmd.AddCommand(
-		func() (cmd *cobra.Command) {
-			var address string
-
-			cmd = &cobra.Command{
-				Use:               "run",
-				Short:             "运行服务端",
-				CompletionOptions: cobra.CompletionOptions{DisableDefaultCmd: true},
-				Run: func(_ *cobra.Command, _ []string) {
-					go cron.Run()
-					app.Run(address)
+func NewServer() *cli.Command {
+	return &cli.Command{
+		Name:     "server",
+		Usage:    "服务端相关指令",
+		Category: "服务端指令",
+		Commands: []*cli.Command{
+			{
+				Name:  "run",
+				Usage: "运行服务端",
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:  "address",
+						Value: "0.0.0.0:80",
+						Usage: "服务端监听地址, 例如: 0.0.0.0:80",
+					},
 				},
-			}
-
-			cmd.Flags().StringVar(&address, "address", "0.0.0.0:80", "服务端监听地址, 例如: 0.0.0.0:80")
-
-			return
-		}(),
-	)
-
-	return
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					go cron.Run()
+					app.Run(cmd.String("address"))
+					return nil
+				},
+			},
+		},
+	}
 }
