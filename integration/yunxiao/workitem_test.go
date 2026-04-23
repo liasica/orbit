@@ -73,12 +73,12 @@ func TestListChangedWorkitems(t *testing.T) {
 	testSetup()
 
 	now := time.Now()
-	from := now.Add(-7 * 24 * time.Hour)
+	from := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 
-	resolvedId := yc.GetWorkflowStatus(yc.WorkitemCategoryBug, yc.WorkflowStatusResolved).Id
+	resolvedId := yc.GetWorkflowStatus(yc.WorkitemCategoryTask, yc.WorkflowStatusUnderReview).Id
 	require.NotEmpty(t, resolvedId, "未加载到 Resolved 状态 id, 请确认 yunxiao.yaml 已加载")
 
-	items, err := ListChangedWorkitems(yc.WorkitemCategoryBug, []string{resolvedId}, from, now)
+	items, err := ListChangedWorkitems(yc.WorkitemCategoryTask, []string{resolvedId}, from, now)
 	require.NoError(t, err)
 
 	loc, _ := time.LoadLocation("Asia/Shanghai")

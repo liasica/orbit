@@ -181,7 +181,7 @@ func buildListWorkitemsConditions(statusIds []string, from, to time.Time) (strin
 					"toValue":         nil,
 				},
 				{
-					"fieldIdentifier": "gmtModified",
+					"fieldIdentifier": "updateStatusAt",
 					"className":       "dateTime",
 					"format":          "input",
 					"operator":        "BETWEEN",
