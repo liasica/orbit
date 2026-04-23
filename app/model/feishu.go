@@ -41,3 +41,9 @@ type FeishuSendJobMessageRequest struct {
 	Icon        string `json:"icon,omitempty" validate:"required"`
 	Status      string `json:"status,omitempty" validate:"required"`
 }
+
+// FeishuSendDailyReportMessageRequest 飞书日报消息请求体
+type FeishuSendDailyReportMessageRequest struct {
+	Completed string `json:"completed,omitempty"`
+	Review    string `json:"review,omitempty"`
+}
