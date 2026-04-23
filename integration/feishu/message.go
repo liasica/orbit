@@ -141,3 +141,10 @@ func PatchCardMessage(ctx context.Context, messageId string, card *callback.Card
 	req := v1.NewPatchMessageReqBuilder().MessageId(messageId).Body(&v1.PatchMessageReqBody{Content: &s}).Build()
 	return instance.client.Im.V1.Message.Patch(ctx, req)
 }
+
+// DailyReportMessage 日报消息模板变量
+// https://open.feishu.cn/cardkit/editor?cardId=AAqeX6f9pcDK8
+type DailyReportMessage struct {
+	Completed string `json:"completed,omitempty"` // markdown 列表, 已解决
+	Review    string `json:"review,omitempty"`    // markdown 列表, 待审查
+}
