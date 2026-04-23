@@ -84,11 +84,20 @@ type Feishu struct {
 		Reviewed    FeishuMessage `json:"reviewed,omitempty"`    // 已审查消息模板
 		Job         FeishuMessage `json:"job,omitempty"`         // 新工作消息模板
 	} `json:"message,omitempty"`
+	DailyReport FeishuDailyReport `json:"dailyReport,omitempty"`
 }
 
 type FeishuMessage struct {
 	TemplateId string `json:"templateId,omitempty"`
 	MsgType    string `json:"msgType,omitempty"`
+}
+
+// FeishuDailyReport 日报配置
+type FeishuDailyReport struct {
+	GroupId    string `json:"groupId,omitempty"`
+	TemplateId string `json:"templateId,omitempty"`
+	MsgType    string `json:"msgType,omitempty"`
+	Time       string `json:"time,omitempty"` // HH:MM, Asia/Shanghai
 }
 
 // Setup 读取并解析配置文件
