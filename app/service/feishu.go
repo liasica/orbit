@@ -140,6 +140,29 @@ func (s *FeishuService) SendJobMessage(req *model.FeishuSendJobMessageRequest) {
 	s.SaveMessage(resp, &req.ID, req, message.TypeJob)
 }
 
+// SendDailyReportMessage 发送飞书日报消息
+func (s *FeishuService) SendDailyReportMessage(req *model.FeishuSendDailyReportMessageRequest) error {
+	msg := &feishu.DailyReportMessage{
+		Completed: req.Completed,
+		Review:    req.Review,
+	}
+
+	cfg := config.Get().Feishu.DailyReport
+	data := feishu.CreateInteractiveMessageReq[feishu.DailyReportMessage](
+		cfg.TemplateId,
+		feishu.ReceiveIdTypeChatID,
+		cfg.GroupId,
+		msg,
+	)
+
+	_, err := feishu.SendMessage(context.Background(), data)
+	if err != nil {
+		log.Error().Err(err).Msg("发送飞书日报消息失败")
+		return err
+	}
+	return nil
+}
+
 // HookCardActionTrigger 飞书卡片操作触发事件处理
 func (s *FeishuService) HookCardActionTrigger(_ context.Context, event *callback.CardActionTriggerEvent) (*callback.CardActionTriggerResponse, error) {
 	var card *callback.Card
