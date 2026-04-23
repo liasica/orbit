@@ -107,8 +107,9 @@ func UpdateWorkitem(workitemId string, body map[string]string) (err error) {
 	return
 }
 
-// ListChangedWorkitems 列出指定时间窗口内、状态在 statusIds 范围内的工作项
+// ListChangedWorkitems 列出状态更新时间落在 [fromMs, toMs] 且状态在 statusIds 范围内的工作项
 // fromMs, toMs 为毫秒时间戳
+// 云效 API 的时间 BETWEEN 条件实测无效, 故按状态过滤拉全量再按 UpdateStatusAt 在内存中过滤
 func ListChangedWorkitems(
 	category yc.WorkitemCategory,
 	statusIds []string,
@@ -118,7 +119,7 @@ func ListChangedWorkitems(
 		return
 	}
 
-	conditions, err := buildListWorkitemsConditions(statusIds, fromMs, toMs)
+	conditions, err := buildListWorkitemsConditions(statusIds)
 	if err != nil {
 		return nil, fmt.Errorf("构造查询条件失败: %w", err)
 	}
@@ -147,7 +148,14 @@ func ListChangedWorkitems(
 		}
 
 		for _, w := range resp.Body.Workitems {
-			items = append(items, mapListedWorkitem(w))
+			mapped := mapListedWorkitem(w)
+			if mapped == nil {
+				continue
+			}
+			if mapped.UpdateStatusAt < fromMs || mapped.UpdateStatusAt > toMs {
+				continue
+			}
+			items = append(items, mapped)
 		}
 
 		if resp.Body.NextToken == nil || *resp.Body.NextToken == "" {
@@ -159,8 +167,8 @@ func ListChangedWorkitems(
 	return
 }
 
-// buildListWorkitemsConditions 构造 ListWorkitems 条件 JSON
-func buildListWorkitemsConditions(statusIds []string, fromMs, toMs int64) (string, error) {
+// buildListWorkitemsConditions 构造 ListWorkitems 条件 JSON, 仅状态过滤
+func buildListWorkitemsConditions(statusIds []string) (string, error) {
 	conditions := map[string]any{
 		"conditionGroups": [][]map[string]any{
 			{
@@ -170,13 +178,6 @@ func buildListWorkitemsConditions(statusIds []string, fromMs, toMs int64) (strin
 					"format":          "list",
 					"operator":        "CONTAINS",
 					"value":           statusIds,
-				},
-				{
-					"fieldIdentifier": "gmtModified",
-					"className":       "dateTime",
-					"format":          "input",
-					"operator":        "BETWEEN",
-					"value":           []int64{fromMs, toMs},
 				},
 			},
 		},
