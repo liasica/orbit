@@ -13,6 +13,7 @@ import (
 	"github.com/bytedance/sonic"
 	"github.com/rs/zerolog/log"
 
+	"github.com/liasica/orbit/app/model"
 	"github.com/liasica/orbit/config/yc"
 	"github.com/liasica/orbit/ent"
 	"github.com/liasica/orbit/ent/message"
@@ -194,4 +195,67 @@ func (s *DailyReportService) queryReviewFromMessage(from, to time.Time) ([]*enti
 		})
 	}
 	return items, nil
+}
+
+// Run 执行一次日报: 查询 -> 渲染 -> 发送 -> 更新状态
+func (s *DailyReportService) Run() {
+	loc, err := time.LoadLocation("Asia/Shanghai")
+	if err != nil {
+		log.Error().Err(err).Msg("日报加载时区失败, 跳过本次运行")
+		return
+	}
+	now := time.Now().In(loc)
+
+	state, err := s.loadOrInitState()
+	if err != nil {
+		log.Error().Err(err).Msg("加载日报状态失败, 跳过本次运行")
+		return
+	}
+
+	// 入口保险: 若 LastSentAt 是今天且已过配置时间, 视为已发, 跳过
+	if state.LastSentAt != nil {
+		last := state.LastSentAt.In(loc)
+		if isSameDate(last, now) {
+			log.Info().Time("last_sent_at", last).Msg("今日日报已发送, 跳过")
+			return
+		}
+	}
+
+	from := s.resolveFrom(state, now, loc)
+	to := now
+	log.Info().Time("from", from).Time("to", to).Msg("日报 Run 开始")
+
+	completed, completedErr := s.queryCompleted(from, to)
+	review, reviewErr := s.queryReview(from, to)
+
+	log.Info().
+		Int("completed", len(completed)).
+		Int("review", len(review)).
+		Msg("日报查询完成")
+
+	completedText := s.renderCompleted(completed, completedErr)
+	reviewText := s.renderReview(review, reviewErr)
+
+	err = NewFeishu().SendDailyReportMessage(&model.FeishuSendDailyReportMessageRequest{
+		Completed: completedText,
+		Review:    reviewText,
+	})
+	if err != nil {
+		log.Error().Err(err).Msg("发送日报失败, 本次不更新 LastSentAt 以便下次补发")
+		return
+	}
+
+	if err = s.saveLastSentAt(to); err != nil {
+		log.Error().Err(err).Msg("保存日报发送时间失败")
+		return
+	}
+
+	log.Info().Msg("日报发送成功")
+}
+
+// isSameDate 判断两个时间(同一 loc)是否在同一日历日
+func isSameDate(a, b time.Time) bool {
+	ay, am, ad := a.Date()
+	by, bm, bd := b.Date()
+	return ay == by && am == bm && ad == bd
 }

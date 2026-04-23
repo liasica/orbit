@@ -6,6 +6,7 @@ package service
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -37,4 +38,13 @@ func TestJoinLinesMulti(t *testing.T) {
 	want := "- [#A-1 甲](https://devops.aliyun.com/projex/bug/A-1)\n" +
 		"- [#B-2 乙](https://devops.aliyun.com/projex/bug/B-2)"
 	require.Equal(t, want, got)
+}
+
+func TestIsSameDate(t *testing.T) {
+	loc, _ := time.LoadLocation("Asia/Shanghai")
+	a := time.Date(2026, 4, 23, 23, 59, 0, 0, loc)
+	b := time.Date(2026, 4, 23, 0, 0, 0, 0, loc)
+	c := time.Date(2026, 4, 24, 0, 0, 0, 0, loc)
+	require.True(t, isSameDate(a, b))
+	require.False(t, isSameDate(a, c))
 }
