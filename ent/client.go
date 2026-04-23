@@ -14,6 +14,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
+	"github.com/liasica/orbit/ent/dailyreportstate"
 	"github.com/liasica/orbit/ent/message"
 	"github.com/liasica/orbit/ent/repository"
 	"github.com/liasica/orbit/ent/user"
@@ -24,6 +25,8 @@ type Client struct {
 	config
 	// Schema is the client for creating, migrating and dropping schema.
 	Schema *migrate.Schema
+	// DailyReportState is the client for interacting with the DailyReportState builders.
+	DailyReportState *DailyReportStateClient
 	// Message is the client for interacting with the Message builders.
 	Message *MessageClient
 	// Repository is the client for interacting with the Repository builders.
@@ -41,6 +44,7 @@ func NewClient(opts ...Option) *Client {
 
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
+	c.DailyReportState = NewDailyReportStateClient(c.config)
 	c.Message = NewMessageClient(c.config)
 	c.Repository = NewRepositoryClient(c.config)
 	c.User = NewUserClient(c.config)
@@ -134,11 +138,12 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:        ctx,
-		config:     cfg,
-		Message:    NewMessageClient(cfg),
-		Repository: NewRepositoryClient(cfg),
-		User:       NewUserClient(cfg),
+		ctx:              ctx,
+		config:           cfg,
+		DailyReportState: NewDailyReportStateClient(cfg),
+		Message:          NewMessageClient(cfg),
+		Repository:       NewRepositoryClient(cfg),
+		User:             NewUserClient(cfg),
 	}, nil
 }
 
@@ -156,18 +161,19 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:        ctx,
-		config:     cfg,
-		Message:    NewMessageClient(cfg),
-		Repository: NewRepositoryClient(cfg),
-		User:       NewUserClient(cfg),
+		ctx:              ctx,
+		config:           cfg,
+		DailyReportState: NewDailyReportStateClient(cfg),
+		Message:          NewMessageClient(cfg),
+		Repository:       NewRepositoryClient(cfg),
+		User:             NewUserClient(cfg),
 	}, nil
 }
 
 // Debug returns a new debug-client. It's used to get verbose logging on specific operations.
 //
 //	client.Debug().
-//		Message.
+//		DailyReportState.
 //		Query().
 //		Count(ctx)
 func (c *Client) Debug() *Client {
@@ -189,6 +195,7 @@ func (c *Client) Close() error {
 // Use adds the mutation hooks to all the entity clients.
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
+	c.DailyReportState.Use(hooks...)
 	c.Message.Use(hooks...)
 	c.Repository.Use(hooks...)
 	c.User.Use(hooks...)
@@ -197,6 +204,7 @@ func (c *Client) Use(hooks ...Hook) {
 // Intercept adds the query interceptors to all the entity clients.
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
+	c.DailyReportState.Intercept(interceptors...)
 	c.Message.Intercept(interceptors...)
 	c.Repository.Intercept(interceptors...)
 	c.User.Intercept(interceptors...)
@@ -205,6 +213,8 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 // Mutate implements the ent.Mutator interface.
 func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
+	case *DailyReportStateMutation:
+		return c.DailyReportState.mutate(ctx, m)
 	case *MessageMutation:
 		return c.Message.mutate(ctx, m)
 	case *RepositoryMutation:
@@ -213,6 +223,139 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.User.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
+	}
+}
+
+// DailyReportStateClient is a client for the DailyReportState schema.
+type DailyReportStateClient struct {
+	config
+}
+
+// NewDailyReportStateClient returns a client for the DailyReportState from the given config.
+func NewDailyReportStateClient(c config) *DailyReportStateClient {
+	return &DailyReportStateClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `dailyreportstate.Hooks(f(g(h())))`.
+func (c *DailyReportStateClient) Use(hooks ...Hook) {
+	c.hooks.DailyReportState = append(c.hooks.DailyReportState, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `dailyreportstate.Intercept(f(g(h())))`.
+func (c *DailyReportStateClient) Intercept(interceptors ...Interceptor) {
+	c.inters.DailyReportState = append(c.inters.DailyReportState, interceptors...)
+}
+
+// Create returns a builder for creating a DailyReportState entity.
+func (c *DailyReportStateClient) Create() *DailyReportStateCreate {
+	mutation := newDailyReportStateMutation(c.config, OpCreate)
+	return &DailyReportStateCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of DailyReportState entities.
+func (c *DailyReportStateClient) CreateBulk(builders ...*DailyReportStateCreate) *DailyReportStateCreateBulk {
+	return &DailyReportStateCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *DailyReportStateClient) MapCreateBulk(slice any, setFunc func(*DailyReportStateCreate, int)) *DailyReportStateCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &DailyReportStateCreateBulk{err: fmt.Errorf("calling to DailyReportStateClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*DailyReportStateCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &DailyReportStateCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for DailyReportState.
+func (c *DailyReportStateClient) Update() *DailyReportStateUpdate {
+	mutation := newDailyReportStateMutation(c.config, OpUpdate)
+	return &DailyReportStateUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *DailyReportStateClient) UpdateOne(_m *DailyReportState) *DailyReportStateUpdateOne {
+	mutation := newDailyReportStateMutation(c.config, OpUpdateOne, withDailyReportState(_m))
+	return &DailyReportStateUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *DailyReportStateClient) UpdateOneID(id int) *DailyReportStateUpdateOne {
+	mutation := newDailyReportStateMutation(c.config, OpUpdateOne, withDailyReportStateID(id))
+	return &DailyReportStateUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for DailyReportState.
+func (c *DailyReportStateClient) Delete() *DailyReportStateDelete {
+	mutation := newDailyReportStateMutation(c.config, OpDelete)
+	return &DailyReportStateDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *DailyReportStateClient) DeleteOne(_m *DailyReportState) *DailyReportStateDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *DailyReportStateClient) DeleteOneID(id int) *DailyReportStateDeleteOne {
+	builder := c.Delete().Where(dailyreportstate.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &DailyReportStateDeleteOne{builder}
+}
+
+// Query returns a query builder for DailyReportState.
+func (c *DailyReportStateClient) Query() *DailyReportStateQuery {
+	return &DailyReportStateQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeDailyReportState},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a DailyReportState entity by its id.
+func (c *DailyReportStateClient) Get(ctx context.Context, id int) (*DailyReportState, error) {
+	return c.Query().Where(dailyreportstate.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *DailyReportStateClient) GetX(ctx context.Context, id int) *DailyReportState {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *DailyReportStateClient) Hooks() []Hook {
+	return c.hooks.DailyReportState
+}
+
+// Interceptors returns the client interceptors.
+func (c *DailyReportStateClient) Interceptors() []Interceptor {
+	return c.inters.DailyReportState
+}
+
+func (c *DailyReportStateClient) mutate(ctx context.Context, m *DailyReportStateMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&DailyReportStateCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&DailyReportStateUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&DailyReportStateUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&DailyReportStateDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown DailyReportState mutation op: %q", m.Op())
 	}
 }
 
@@ -618,9 +761,9 @@ func (c *UserClient) mutate(ctx context.Context, m *UserMutation) (Value, error)
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		Message, Repository, User []ent.Hook
+		DailyReportState, Message, Repository, User []ent.Hook
 	}
 	inters struct {
-		Message, Repository, User []ent.Interceptor
+		DailyReportState, Message, Repository, User []ent.Interceptor
 	}
 )

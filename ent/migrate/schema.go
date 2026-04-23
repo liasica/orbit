@@ -9,6 +9,19 @@ import (
 )
 
 var (
+	// DailyReportStateColumns holds the columns for the "daily_report_state" table.
+	DailyReportStateColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "last_sent_at", Type: field.TypeTime, Nullable: true, Comment: "上一次日报发送时间"},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// DailyReportStateTable holds the schema information for the "daily_report_state" table.
+	DailyReportStateTable = &schema.Table{
+		Name:       "daily_report_state",
+		Columns:    DailyReportStateColumns,
+		PrimaryKey: []*schema.Column{DailyReportStateColumns[0]},
+	}
 	// MessageColumns holds the columns for the "message" table.
 	MessageColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -98,6 +111,7 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		DailyReportStateTable,
 		MessageTable,
 		RepositoryTable,
 		UserTable,
@@ -105,6 +119,9 @@ var (
 )
 
 func init() {
+	DailyReportStateTable.Annotation = &entsql.Annotation{
+		Table: "daily_report_state",
+	}
 	MessageTable.Annotation = &entsql.Annotation{
 		Table: "message",
 	}

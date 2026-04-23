@@ -5,6 +5,7 @@ package ent
 import (
 	"time"
 
+	"github.com/liasica/orbit/ent/dailyreportstate"
 	"github.com/liasica/orbit/ent/message"
 	"github.com/liasica/orbit/ent/schema"
 )
@@ -13,6 +14,18 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	dailyreportstateFields := schema.DailyReportState{}.Fields()
+	_ = dailyreportstateFields
+	// dailyreportstateDescCreatedAt is the schema descriptor for created_at field.
+	dailyreportstateDescCreatedAt := dailyreportstateFields[1].Descriptor()
+	// dailyreportstate.DefaultCreatedAt holds the default value on creation for the created_at field.
+	dailyreportstate.DefaultCreatedAt = dailyreportstateDescCreatedAt.Default.(func() time.Time)
+	// dailyreportstateDescUpdatedAt is the schema descriptor for updated_at field.
+	dailyreportstateDescUpdatedAt := dailyreportstateFields[2].Descriptor()
+	// dailyreportstate.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	dailyreportstate.DefaultUpdatedAt = dailyreportstateDescUpdatedAt.Default.(func() time.Time)
+	// dailyreportstate.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	dailyreportstate.UpdateDefaultUpdatedAt = dailyreportstateDescUpdatedAt.UpdateDefault.(func() time.Time)
 	messageFields := schema.Message{}.Fields()
 	_ = messageFields
 	// messageDescCreatedAt is the schema descriptor for created_at field.

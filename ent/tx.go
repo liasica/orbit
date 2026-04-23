@@ -12,6 +12,8 @@ import (
 // Tx is a transactional client that is created by calling Client.Tx().
 type Tx struct {
 	config
+	// DailyReportState is the client for interacting with the DailyReportState builders.
+	DailyReportState *DailyReportStateClient
 	// Message is the client for interacting with the Message builders.
 	Message *MessageClient
 	// Repository is the client for interacting with the Repository builders.
@@ -149,6 +151,7 @@ func (tx *Tx) Client() *Client {
 }
 
 func (tx *Tx) init() {
+	tx.DailyReportState = NewDailyReportStateClient(tx.config)
 	tx.Message = NewMessageClient(tx.config)
 	tx.Repository = NewRepositoryClient(tx.config)
 	tx.User = NewUserClient(tx.config)
@@ -161,7 +164,7 @@ func (tx *Tx) init() {
 // of them in order to commit or rollback the transaction.
 //
 // If a closed transaction is embedded in one of the generated entities, and the entity
-// applies a query, for example: Message.QueryXXX(), the query will be executed
+// applies a query, for example: DailyReportState.QueryXXX(), the query will be executed
 // through the driver which created this transaction.
 //
 // Note that txDriver is not goroutine safe.

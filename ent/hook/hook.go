@@ -9,6 +9,18 @@ import (
 	"github.com/liasica/orbit/ent"
 )
 
+// The DailyReportStateFunc type is an adapter to allow the use of ordinary
+// function as DailyReportState mutator.
+type DailyReportStateFunc func(context.Context, *ent.DailyReportStateMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f DailyReportStateFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.DailyReportStateMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DailyReportStateMutation", m)
+}
+
 // The MessageFunc type is an adapter to allow the use of ordinary
 // function as Message mutator.
 type MessageFunc func(context.Context, *ent.MessageMutation) (ent.Value, error)
