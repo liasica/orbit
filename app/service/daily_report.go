@@ -10,9 +10,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bytedance/sonic"
 	"github.com/rs/zerolog/log"
 
+	"github.com/liasica/orbit/config/yc"
 	"github.com/liasica/orbit/ent"
+	"github.com/liasica/orbit/ent/message"
+	"github.com/liasica/orbit/integration/yunxiao"
 	"github.com/liasica/orbit/integration/yunxiao/entity"
 )
 
@@ -101,5 +105,93 @@ func (s *DailyReportService) renderReview(items []*entity.Workitem, err error) s
 	return joinLines(items)
 }
 
-// 引用空占位, 待 Task 10 的 Run 使用
-var _ = log.Info
+// queryCompleted 查询指定时间窗口内状态为"已解决"的工作项
+// 对 Bug 和 Task 两个 category 分别调用并合并
+func (s *DailyReportService) queryCompleted(from, to time.Time) ([]*entity.Workitem, error) {
+	return s.queryByStatus(yc.WorkflowStatusResolved, from, to)
+}
+
+// queryReview 查询指定时间窗口内状态为"待审查"的工作项
+// 主路径失败时降级从 ent.Message 取
+func (s *DailyReportService) queryReview(from, to time.Time) ([]*entity.Workitem, error) {
+	items, err := s.queryByStatus(yc.WorkflowStatusUnderReview, from, to)
+	if err == nil {
+		return items, nil
+	}
+	log.Warn().Err(err).Msg("云效查询待审查失败, 尝试从本地消息表兜底")
+
+	fallback, fbErr := s.queryReviewFromMessage(from, to)
+	if fbErr != nil {
+		return nil, fmt.Errorf("主查询与兜底均失败: %w", err)
+	}
+	return fallback, nil
+}
+
+// queryByStatus 对 Bug 和 Task 分别调用 ListChangedWorkitems 并聚合
+func (s *DailyReportService) queryByStatus(status yc.WorkflowStatus, from, to time.Time) ([]*entity.Workitem, error) {
+	fromMs := from.UnixMilli()
+	toMs := to.UnixMilli()
+
+	var items []*entity.Workitem
+	for _, category := range []yc.WorkitemCategory{yc.WorkitemCategoryBug, yc.WorkitemCategoryTask} {
+		statusId := yc.GetWorkflowStatus(category, status).Id
+		if statusId == "" {
+			continue
+		}
+
+		sub, err := yunxiao.ListChangedWorkitems(category, []string{statusId}, fromMs, toMs)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, sub...)
+	}
+
+	// 按 UpdateStatusAt 倒序
+	for i := 0; i < len(items); i++ {
+		for j := i + 1; j < len(items); j++ {
+			if items[j].UpdateStatusAt > items[i].UpdateStatusAt {
+				items[i], items[j] = items[j], items[i]
+			}
+		}
+	}
+
+	return items, nil
+}
+
+// queryReviewFromMessage 从 ent.Message 取兜底待审查数据
+// 字段来源: Message.Varaibales 里存的 UnderReview 入参(JSON), 反序列化取 ID/Title
+func (s *DailyReportService) queryReviewFromMessage(from, to time.Time) ([]*entity.Workitem, error) {
+	ctx := context.Background()
+
+	records, err := ent.Database.Message.Query().
+		Where(
+			message.TypeEQ(message.TypeUnderReview),
+			message.CreatedAtGTE(from),
+			message.CreatedAtLTE(to),
+		).
+		Order(ent.Desc(message.FieldCreatedAt)).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	items := make([]*entity.Workitem, 0, len(records))
+	for _, r := range records {
+		var payload struct {
+			ID    string `json:"ID"`
+			Title string `json:"Title"`
+		}
+		if len(r.Varaibales) > 0 {
+			_ = sonic.Unmarshal(r.Varaibales, &payload)
+		}
+		sn := payload.ID
+		if sn == "" && r.WorkitemID != nil {
+			sn = *r.WorkitemID
+		}
+		items = append(items, &entity.Workitem{
+			SerialNumber: sn,
+			Subject:      payload.Title,
+		})
+	}
+	return items, nil
+}
