@@ -5,7 +5,13 @@
 package yunxiao
 
 import (
+	"errors"
+	"fmt"
 	"regexp"
+
+	"github.com/alibabacloud-go/tea/tea"
+	"github.com/bytedance/sonic"
+	devops "github.com/alibabacloud-go/devops-20210625/v5/client"
 
 	"github.com/liasica/orbit/config/yc"
 	"github.com/liasica/orbit/integration/yunxiao/entity"
@@ -99,4 +105,107 @@ func UpdateWorkitem(workitemId string, body map[string]string) (err error) {
 		SetBody(body).
 		Put("/oapi/v1/projex/organizations/{organizationId}/workitems/{id}")
 	return
+}
+
+// ListChangedWorkitems 列出指定时间窗口内、状态在 statusIds 范围内的工作项
+// fromMs, toMs 为毫秒时间戳
+func ListChangedWorkitems(
+	category yc.WorkitemCategory,
+	statusIds []string,
+	fromMs, toMs int64,
+) (items []*entity.Workitem, err error) {
+	if len(statusIds) == 0 {
+		return
+	}
+
+	conditions, err := buildListWorkitemsConditions(statusIds, fromMs, toMs)
+	if err != nil {
+		return nil, fmt.Errorf("构造查询条件失败: %w", err)
+	}
+
+	var nextToken string
+	for {
+		req := (&devops.ListWorkitemsRequest{}).
+			SetCategory(category.String()).
+			SetSpaceType("Project").
+			SetSpaceIdentifier(instance.projectId).
+			SetConditions(conditions).
+			SetMaxResults("50")
+		if nextToken != "" {
+			req.SetNextToken(nextToken)
+		}
+
+		resp, err := instance.sdk.ListWorkitems(&instance.organizationId, req)
+		if err != nil {
+			return nil, fmt.Errorf("调用云效 ListWorkitems 失败: %w", err)
+		}
+		if resp == nil || resp.Body == nil {
+			return nil, errors.New("云效 ListWorkitems 响应为空")
+		}
+		if resp.Body.Success != nil && !*resp.Body.Success {
+			return nil, fmt.Errorf("云效 ListWorkitems 返回错误: %s", tea.StringValue(resp.Body.ErrorMsg))
+		}
+
+		for _, w := range resp.Body.Workitems {
+			items = append(items, mapListedWorkitem(w))
+		}
+
+		if resp.Body.NextToken == nil || *resp.Body.NextToken == "" {
+			break
+		}
+		nextToken = *resp.Body.NextToken
+	}
+
+	return
+}
+
+// buildListWorkitemsConditions 构造 ListWorkitems 条件 JSON
+func buildListWorkitemsConditions(statusIds []string, fromMs, toMs int64) (string, error) {
+	conditions := map[string]any{
+		"conditionGroups": [][]map[string]any{
+			{
+				{
+					"fieldIdentifier": "status",
+					"className":       "status",
+					"format":          "list",
+					"operator":        "CONTAINS",
+					"value":           statusIds,
+				},
+				{
+					"fieldIdentifier": "gmtModified",
+					"className":       "dateTime",
+					"format":          "input",
+					"operator":        "BETWEEN",
+					"value":           []int64{fromMs, toMs},
+				},
+			},
+		},
+	}
+	b, err := sonic.Marshal(conditions)
+	if err != nil {
+		return "", err
+	}
+	return string(b), nil
+}
+
+// mapListedWorkitem 把 SDK 响应中的 Workitem 子结构映射到 entity.Workitem
+func mapListedWorkitem(w *devops.ListWorkitemsResponseBodyWorkitems) *entity.Workitem {
+	if w == nil {
+		return nil
+	}
+	result := &entity.Workitem{
+		ID:             tea.StringValue(w.Identifier),
+		SerialNumber:   tea.StringValue(w.SerialNumber),
+		Subject:        tea.StringValue(w.Subject),
+		CategoryID:     yc.WorkitemCategory(tea.StringValue(w.CategoryIdentifier)),
+		LogicalStatus:  tea.StringValue(w.LogicalStatus),
+		UpdateStatusAt: tea.Int64Value(w.UpdateStatusAt),
+		GmtCreate:      tea.Int64Value(w.GmtCreate),
+		GmtModified:    tea.Int64Value(w.GmtModified),
+		Status: &entity.Status{
+			ID:   tea.StringValue(w.StatusIdentifier),
+			Name: tea.StringValue(w.Status),
+		},
+	}
+	return result
 }

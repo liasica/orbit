@@ -6,6 +6,7 @@ package yunxiao
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -66,4 +67,23 @@ func TestUpdateWorkitem(t *testing.T) {
 		yc.FieldStatus: "100010",
 	})
 	require.NoError(t, err)
+}
+
+func TestListChangedWorkitems(t *testing.T) {
+	testSetup()
+
+	now := time.Now()
+	from := now.Add(-7 * 24 * time.Hour).UnixMilli()
+	to := now.UnixMilli()
+
+	resolvedId := yc.GetWorkflowStatus(yc.WorkitemCategoryBug, yc.WorkflowStatusResolved).Id
+	require.NotEmpty(t, resolvedId, "未加载到 Resolved 状态 id, 请确认 yunxiao.yaml 已加载")
+
+	items, err := ListChangedWorkitems(yc.WorkitemCategoryBug, []string{resolvedId}, from, to)
+	require.NoError(t, err)
+
+	for _, w := range items {
+		require.NotEmpty(t, w.SerialNumber)
+		require.NotEmpty(t, w.Subject)
+	}
 }
