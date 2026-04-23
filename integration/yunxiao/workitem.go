@@ -8,10 +8,11 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"time"
 
+	devops "github.com/alibabacloud-go/devops-20210625/v5/client"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/bytedance/sonic"
-	devops "github.com/alibabacloud-go/devops-20210625/v5/client"
 
 	"github.com/liasica/orbit/config/yc"
 	"github.com/liasica/orbit/integration/yunxiao/entity"
@@ -107,19 +108,17 @@ func UpdateWorkitem(workitemId string, body map[string]string) (err error) {
 	return
 }
 
-// ListChangedWorkitems 列出状态更新时间落在 [fromMs, toMs] 且状态在 statusIds 范围内的工作项
-// fromMs, toMs 为毫秒时间戳
-// 云效 API 的时间 BETWEEN 条件实测无效, 故按状态过滤拉全量再按 UpdateStatusAt 在内存中过滤
+// ListChangedWorkitems 列出状态更新时间落在 [from, to] 且状态在 statusIds 范围内的工作项
 func ListChangedWorkitems(
 	category yc.WorkitemCategory,
 	statusIds []string,
-	fromMs, toMs int64,
+	from, to time.Time,
 ) (items []*entity.Workitem, err error) {
 	if len(statusIds) == 0 {
 		return
 	}
 
-	conditions, err := buildListWorkitemsConditions(statusIds)
+	conditions, err := buildListWorkitemsConditions(statusIds, from, to)
 	if err != nil {
 		return nil, fmt.Errorf("构造查询条件失败: %w", err)
 	}
@@ -148,14 +147,7 @@ func ListChangedWorkitems(
 		}
 
 		for _, w := range resp.Body.Workitems {
-			mapped := mapListedWorkitem(w)
-			if mapped == nil {
-				continue
-			}
-			if mapped.UpdateStatusAt < fromMs || mapped.UpdateStatusAt > toMs {
-				continue
-			}
-			items = append(items, mapped)
+			items = append(items, mapListedWorkitem(w))
 		}
 
 		if resp.Body.NextToken == nil || *resp.Body.NextToken == "" {
@@ -167,8 +159,16 @@ func ListChangedWorkitems(
 	return
 }
 
-// buildListWorkitemsConditions 构造 ListWorkitems 条件 JSON, 仅状态过滤
-func buildListWorkitemsConditions(statusIds []string) (string, error) {
+// buildListWorkitemsConditions 构造 ListWorkitems 条件 JSON
+// dateTime BETWEEN 使用 value=[起始字符串] + 独立 toValue=结束字符串, 日期格式 "YYYY-MM-DD HH:MM:SS"
+func buildListWorkitemsConditions(statusIds []string, from, to time.Time) (string, error) {
+	loc, err := time.LoadLocation("Asia/Shanghai")
+	if err != nil {
+		return "", fmt.Errorf("加载时区失败: %w", err)
+	}
+	fromStr := from.In(loc).Format(time.DateTime)
+	toStr := to.In(loc).Format(time.DateTime)
+
 	conditions := map[string]any{
 		"conditionGroups": [][]map[string]any{
 			{
@@ -178,6 +178,15 @@ func buildListWorkitemsConditions(statusIds []string) (string, error) {
 					"format":          "list",
 					"operator":        "CONTAINS",
 					"value":           statusIds,
+					"toValue":         nil,
+				},
+				{
+					"fieldIdentifier": "gmtModified",
+					"className":       "dateTime",
+					"format":          "input",
+					"operator":        "BETWEEN",
+					"value":           []string{fromStr},
+					"toValue":         toStr,
 				},
 			},
 		},

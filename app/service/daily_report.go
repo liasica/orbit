@@ -130,9 +130,6 @@ func (s *DailyReportService) queryReview(from, to time.Time) ([]*entity.Workitem
 
 // queryByStatus 对 Bug 和 Task 分别调用 ListChangedWorkitems 并聚合
 func (s *DailyReportService) queryByStatus(status yc.WorkflowStatus, from, to time.Time) ([]*entity.Workitem, error) {
-	fromMs := from.UnixMilli()
-	toMs := to.UnixMilli()
-
 	var items []*entity.Workitem
 	for _, category := range []yc.WorkitemCategory{yc.WorkitemCategoryBug, yc.WorkitemCategoryTask} {
 		statusId := yc.GetWorkflowStatus(category, status).Id
@@ -140,7 +137,7 @@ func (s *DailyReportService) queryByStatus(status yc.WorkflowStatus, from, to ti
 			continue
 		}
 
-		sub, err := yunxiao.ListChangedWorkitems(category, []string{statusId}, fromMs, toMs)
+		sub, err := yunxiao.ListChangedWorkitems(category, []string{statusId}, from, to)
 		if err != nil {
 			return nil, err
 		}

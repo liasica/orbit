@@ -73,17 +73,23 @@ func TestListChangedWorkitems(t *testing.T) {
 	testSetup()
 
 	now := time.Now()
-	from := now.Add(-7 * 24 * time.Hour).UnixMilli()
-	to := now.UnixMilli()
+	from := now.Add(-7 * 24 * time.Hour)
 
 	resolvedId := yc.GetWorkflowStatus(yc.WorkitemCategoryBug, yc.WorkflowStatusResolved).Id
 	require.NotEmpty(t, resolvedId, "未加载到 Resolved 状态 id, 请确认 yunxiao.yaml 已加载")
 
-	items, err := ListChangedWorkitems(yc.WorkitemCategoryBug, []string{resolvedId}, from, to)
+	items, err := ListChangedWorkitems(yc.WorkitemCategoryBug, []string{resolvedId}, from, now)
 	require.NoError(t, err)
 
+	loc, _ := time.LoadLocation("Asia/Shanghai")
+	t.Logf("返回 %d 条", len(items))
 	for _, w := range items {
 		require.NotEmpty(t, w.SerialNumber)
 		require.NotEmpty(t, w.Subject)
+		t.Logf("  - #%s gmtModified=%s updateStatusAt=%s %s",
+			w.SerialNumber,
+			time.UnixMilli(w.GmtModified).In(loc).Format(time.DateTime),
+			time.UnixMilli(w.UpdateStatusAt).In(loc).Format(time.DateTime),
+			w.Subject)
 	}
 }
