@@ -21,8 +21,11 @@ import (
 func testSetup() {
 	// 设置全局时区
 	tz := "Asia/Shanghai"
+
 	_ = os.Setenv("TZ", tz)
+
 	loc, _ := time.LoadLocation(tz)
+
 	time.Local = loc
 
 	// 日志初始化
@@ -38,13 +41,16 @@ func testSetup() {
 
 func TestWebhookPushEvent(t *testing.T) {
 	b, _ := os.ReadFile("../../tests/push.json")
+
 	var v gitlab.PushEvent
+
 	err := sonic.Unmarshal(b, &v)
 	require.NoError(t, err)
 }
 
 func TestWebhookMergeEvent(t *testing.T) {
 	var v gitlab.MergeEvent
+
 	b, _ := os.ReadFile("../../tests/pr.json")
 	err := sonic.Unmarshal(b, &v)
 	require.NoError(t, err)

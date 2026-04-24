@@ -65,18 +65,22 @@ func buildDailyReportSpec(hhmm string) string {
 	if hhmm == "" {
 		return ""
 	}
+
 	parts := strings.Split(hhmm, ":")
 	if len(parts) != 2 {
 		log.Warn().Str("time", hhmm).Msg("日报时间格式非法, 跳过注册")
 		return ""
 	}
+
 	hour := strings.TrimLeft(parts[0], "0")
 	if hour == "" {
 		hour = "0"
 	}
+
 	minute := strings.TrimLeft(parts[1], "0")
 	if minute == "" {
 		minute = "0"
 	}
+
 	return fmt.Sprintf("%s %s * * *", minute, hour)
 }

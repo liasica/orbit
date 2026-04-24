@@ -24,10 +24,12 @@ func CreateBranch(pid any, branch, ref string) (b *gitlab.Branch, err error) {
 	// ref 为空则使用默认分支
 	if ref == "" {
 		var p *gitlab.Project
+
 		p, err = GetProject(pid)
 		if err != nil {
 			return
 		}
+
 		ref = p.DefaultBranch
 	}
 
@@ -36,5 +38,6 @@ func CreateBranch(pid any, branch, ref string) (b *gitlab.Branch, err error) {
 		Branch: &branch,
 		Ref:    &ref,
 	})
+
 	return
 }

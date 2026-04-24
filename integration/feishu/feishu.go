@@ -48,7 +48,7 @@ func Setup(opts ...Option) {
 		cfg := config.Get().Feishu
 
 		client := lark.NewClient(
-			cfg.AppId,
+			cfg.AppID,
 			cfg.AppSecret,
 			lark.WithLogLevel(larkcore.LogLevelDebug),
 			lark.WithLogger(NewLogger()),
@@ -69,7 +69,7 @@ func Setup(opts ...Option) {
 		}
 
 		ws := larkws.NewClient(
-			cfg.AppId,
+			cfg.AppID,
 			cfg.AppSecret,
 			larkws.WithLogLevel(larkcore.LogLevelInfo),
 			larkws.WithLogger(NewLogger()),

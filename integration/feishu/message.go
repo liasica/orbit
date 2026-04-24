@@ -17,16 +17,13 @@ import (
 // TODO: 发送仅特定人可见的消息卡片
 // https://open.feishu.cn/document/server-docs/im-v1/message-card/send-message-cards-that-are-only-visible-to-certain-people
 
-// ReceiveIdType 接收者类型
+// ReceiveIDType 接收者类型
 // open_id/user_id/union_id/email/chat_id
-type ReceiveIdType string
+type ReceiveIDType string
 
 const (
-	ReceiveIdTypeChatID ReceiveIdType = "chat_id" // 群
-	ReceiveIdTypeUserID ReceiveIdType = "user_id" // 用户
-	// ReceiveIdTypeOpenID  ReceiveIdType = "open_id"
-	// ReceiveIdTypeUnionID ReceiveIdType = "union_id"
-	// ReceiveIdTypeEmail   ReceiveIdType = "email"
+	ReceiveIDTypeChatID ReceiveIDType = "chat_id" // 群
+	ReceiveIDTypeUserID ReceiveIDType = "user_id" // 用户
 )
 
 // MessageUserVaraibale 模板消息用户变量
@@ -47,16 +44,16 @@ type InteractiveTemplateMessage[T any] struct {
 
 // InteractiveTemplateMessageData 交互式模板消息数据
 type InteractiveTemplateMessageData[T any] struct {
-	TemplateId          string `json:"template_id,omitempty"`
+	TemplateID          string `json:"template_id,omitempty"`
 	TemplateVersionName string `json:"template_version_name,omitempty"`
 	TemplateVariable    *T     `json:"template_variable,omitempty"`
 }
 
 // NewInteractiveTemplateMessage 创建交互式模板消息
-func NewInteractiveTemplateMessage[T any](templateId string, data *T) *InteractiveTemplateMessage[T] {
+func NewInteractiveTemplateMessage[T any](templateID string, data *T) *InteractiveTemplateMessage[T] {
 	return &InteractiveTemplateMessage[T]{
 		Type: "template",
-		Data: InteractiveTemplateMessageData[T]{TemplateId: templateId, TemplateVariable: data},
+		Data: InteractiveTemplateMessageData[T]{TemplateID: templateID, TemplateVariable: data},
 	}
 }
 
@@ -66,13 +63,13 @@ func (m *InteractiveTemplateMessage[T]) StringPtr() *string {
 	return &s
 }
 
-func CreateInteractiveMessageReq[T any](templateId string, receiveIdType ReceiveIdType, receiveId string, msg *T) *v1.CreateMessageReq {
+func CreateInteractiveMessageReq[T any](templateID string, receiveIDType ReceiveIDType, receiveID string, msg *T) *v1.CreateMessageReq {
 	return v1.NewCreateMessageReqBuilder().
-		ReceiveIdType(string(receiveIdType)).
+		ReceiveIdType(string(receiveIDType)).
 		Body(&v1.CreateMessageReqBody{
-			ReceiveId: &receiveId,
+			ReceiveId: &receiveID,
 			MsgType:   larkcore.StringPtr("interactive"),
-			Content:   NewInteractiveTemplateMessage[T](templateId, msg).StringPtr(),
+			Content:   NewInteractiveTemplateMessage[T](templateID, msg).StringPtr(),
 			Uuid:      larkcore.StringPtr(uuid.New().String()),
 		}).
 		Build()
@@ -98,7 +95,7 @@ type UnderReviewMessage struct {
 	Theme       string `json:"THEME,omitempty"`
 	Description string `json:"DESCRIPTION,omitempty"`
 	ReviewUsers string `json:"REVIEW_USERS,omitempty"`
-	Url         string `json:"URL,omitempty"`
+	URL         string `json:"URL,omitempty"`
 }
 
 // ReviewedMessage 已审查消息模板变量
@@ -107,7 +104,7 @@ type ReviewedMessage struct {
 	ID            string                  `json:"ID,omitempty"`
 	Title         string                  `json:"TITLE,omitempty"`
 	Category      string                  `json:"CATEGORY,omitempty"`
-	Url           string                  `json:"URL,omitempty"`
+	URL           string                  `json:"URL,omitempty"`
 	ReviewedUsers []*MessageUserVaraibale `json:"REVIEWED_USERS,omitempty"`
 	ReviewedTime  string                  `json:"REVIEWED_TIME,omitempty"`
 }
@@ -120,26 +117,27 @@ type JobMessage struct {
 	Category    string                 `json:"CATEGORY,omitempty"`
 	Theme       string                 `json:"THEME,omitempty"`
 	Description string                 `json:"DESCRIPTION,omitempty"`
-	Url         string                 `json:"URL,omitempty"`
+	URL         string                 `json:"URL,omitempty"`
 	Icon        *MessageImageVaraibale `json:"ICON,omitempty"`
 	Status      string                 `json:"STATUS,omitempty"`
 }
 
 // SendMessage 发送消息
 func SendMessage(ctx context.Context, req *v1.CreateMessageReq, options ...larkcore.RequestOptionFunc) (*v1.CreateMessageResp, error) {
-	resp, err := instance.client.Im.V1.Message.Create(ctx, req, options...)
+	resp, err := instance.client.Im.Message.Create(ctx, req, options...)
 	return resp, err
 }
 
 // PatchCardMessage 更新已发送的消息卡片
-func PatchCardMessage(ctx context.Context, messageId string, card *callback.Card) (*v1.PatchMessageResp, error) {
+func PatchCardMessage(ctx context.Context, messageID string, card *callback.Card) (*v1.PatchMessageResp, error) {
 	s, err := sonic.MarshalString(card)
 	if err != nil {
 		return nil, err
 	}
 
-	req := v1.NewPatchMessageReqBuilder().MessageId(messageId).Body(&v1.PatchMessageReqBody{Content: &s}).Build()
-	return instance.client.Im.V1.Message.Patch(ctx, req)
+	req := v1.NewPatchMessageReqBuilder().MessageId(messageID).Body(&v1.PatchMessageReqBody{Content: &s}).Build()
+
+	return instance.client.Im.Message.Patch(ctx, req)
 }
 
 // DailyReportMessage 日报消息模板变量

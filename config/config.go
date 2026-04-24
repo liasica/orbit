@@ -45,7 +45,7 @@ type Database struct {
 }
 
 type Gitlab struct {
-	BaseUrl            string   `json:"baseUrl,omitempty"`
+	BaseURL            string   `json:"baseUrl,omitempty"`
 	Token              string   `json:"token,omitempty"`
 	WebhookSecret      string   `json:"webhookSecret,omitempty"`
 	MergeTargetBranchs []string `json:"mergeTargetBranchs,omitempty"`
@@ -59,21 +59,21 @@ type Yunxiao struct {
 	Webhook    struct {
 		Secret string `json:"secret,omitempty"`
 	} `json:"webhook,omitempty"`
-	AccessKeyId     string `json:"accessKeyId,omitempty"`
+	AccessKeyID     string `json:"accessKeyId,omitempty"`
 	AccessKeySecret string `json:"accessKeySecret,omitempty"`
-	OrganizationId  string `json:"organizationId,omitempty"`
-	ProjectId       string `json:"projectId,omitempty"`
+	OrganizationID  string `json:"organizationId,omitempty"`
+	ProjectID       string `json:"projectId,omitempty"`
 	Domain          string `json:"domain,omitempty"`
 	Token           string `json:"token,omitempty"`
 }
 
 type Feishu struct {
 	Debug             bool   `json:"debug,omitempty"`
-	AppId             string `json:"appId,omitempty"`
+	AppID             string `json:"appId,omitempty"`
 	AppSecret         string `json:"appSecret,omitempty"`
-	DepartmentId      string `json:"departmentId,omitempty"`
-	DevopsGroupId     string `json:"devopsGroupId,omitempty"`
-	ApkReleaseGroupId string `json:"apkReleaseGroupId,omitempty"`
+	DepartmentID      string `json:"departmentId,omitempty"`
+	DevopsGroupID     string `json:"devopsGroupId,omitempty"`
+	ApkReleaseGroupID string `json:"apkReleaseGroupId,omitempty"`
 	Icons             struct {
 		Bug  string `json:"bug,omitempty"`
 		Task string `json:"task,omitempty"`
@@ -88,14 +88,14 @@ type Feishu struct {
 }
 
 type FeishuMessage struct {
-	TemplateId string `json:"templateId,omitempty"`
+	TemplateID string `json:"templateId,omitempty"`
 	MsgType    string `json:"msgType,omitempty"`
 }
 
 // FeishuDailyReport 日报配置
 type FeishuDailyReport struct {
-	GroupId    string `json:"groupId,omitempty"`
-	TemplateId string `json:"templateId,omitempty"`
+	GroupID    string `json:"groupId,omitempty"`
+	TemplateID string `json:"templateId,omitempty"`
 	MsgType    string `json:"msgType,omitempty"`
 	Time       string `json:"time,omitempty"` // HH:MM, Asia/Shanghai
 }

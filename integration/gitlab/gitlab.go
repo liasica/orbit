@@ -28,7 +28,7 @@ func Setup() {
 	once.Do(func() {
 		cfg := config.Get().Gitlab
 
-		client, err := gitlab.NewClient(cfg.Token, gitlab.WithBaseURL(cfg.BaseUrl))
+		client, err := gitlab.NewClient(cfg.Token, gitlab.WithBaseURL(cfg.BaseURL))
 		if err != nil {
 			log.Fatal().Err(err).Msg("gitlab 客户端初始化失败")
 		}

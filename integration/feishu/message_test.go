@@ -20,13 +20,14 @@ func TestSendMessage(t *testing.T) {
 	testSetup()
 
 	cfg := config.Get().Feishu.Message.ApkRelease
+	receiveID := config.Get().Feishu.ApkReleaseGroupID
 
 	req := v1.NewCreateMessageReqBuilder().
-		ReceiveIdType(cfg.ReceiveIdType).
+		ReceiveIdType(string(ReceiveIDTypeChatID)).
 		Body(&v1.CreateMessageReqBody{
-			ReceiveId: &cfg.ReceiveId,
+			ReceiveId: &receiveID,
 			MsgType:   &cfg.MsgType,
-			Content: NewInteractiveTemplateMessage[ApkMessage](cfg.TemplateId, &ApkMessage{
+			Content: NewInteractiveTemplateMessage[ApkMessage](cfg.TemplateID, &ApkMessage{
 				ID:       "id",
 				AppName:  "test",
 				Message:  "test-message",

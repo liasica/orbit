@@ -7,11 +7,12 @@ package yunxiao
 import "github.com/liasica/orbit/integration/yunxiao/entity"
 
 // UpdateCustomField 更新自定义字段
-func UpdateCustomField(fieldId string, body *entity.CustomField) (err error) {
+func UpdateCustomField(fieldID string, body *entity.CustomField) (err error) {
 	_, err = instance.client.R().
-		SetPathParam("organizationId", instance.organizationId).
-		SetPathParam("id", fieldId).
+		SetPathParam("organizationId", instance.organizationID).
+		SetPathParam("id", fieldID).
 		SetBody(body).
 		Put("/oapi/v1/projex/organizations/{organizationId}/customField/{id}")
+
 	return
 }

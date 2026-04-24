@@ -40,6 +40,7 @@ func (s *GitlabService) StoreProjects() {
 	}
 
 	var needDelete []int
+
 	for _, p := range projects {
 		// 如果项目 在跳过列表中、已删除、已归档、命名空间不是 group 或在跳过列表中，则跳过
 		if slices.Contains(config.Get().Gitlab.SkipRepositories, p.PathWithNamespace) ||
@@ -72,6 +73,7 @@ func (s *GitlabService) StoreProjects() {
 // GetProjects 获取所有已存储的 Gitlab 项目路径
 func (s *GitlabService) GetProjects() (items []string) {
 	projects, _ := ent.Database.Repository.Query().All(context.Background())
+
 	items = make([]string, len(projects))
 	for i, p := range projects {
 		items[i] = p.Path
@@ -158,22 +160,22 @@ func (s *GitlabService) GitlabMerged(source, target string) {
 
 	// 如果工作项状态不是 处理中 状态, 跳过
 	inProgress := yc.GetWorkflowStatus(workitem.CategoryID, yc.WorkflowStatusInProgress)
-	if status.ID != inProgress.Id {
+	if status.ID != inProgress.ID {
 		log.Info().Msgf("工作项 %s 状态为 %s，跳过处理", id, status.Name)
 		return
 	}
 
 	underReview := yc.GetWorkflowStatus(workitem.CategoryID, yc.WorkflowStatusUnderReview)
-	if underReview.Id == "" {
+	if underReview.ID == "" {
 		log.Warn().Msg("获取待审查状态配置失败，跳过处理")
 		return
 	}
 
-	log.Info().Msgf("获取到工作项 ID: %s, 状态转换: %s (%s) => 待审查 (%s)", id, status.Name, status.ID, underReview.Id)
+	log.Info().Msgf("获取到工作项 ID: %s, 状态转换: %s (%s) => 待审查 (%s)", id, status.Name, status.ID, underReview.ID)
 
 	// 修改工作项状态为 待审查
 	err = yunxiao.UpdateWorkitem(id, map[string]string{
-		yc.FieldStatus: underReview.Id,
+		yc.FieldStatus: underReview.ID,
 	})
 	if err != nil {
 		log.Error().Err(err).Msg("更新工作项状态失败")

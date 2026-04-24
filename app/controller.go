@@ -18,6 +18,7 @@ import (
 
 func bindRequest[T any](c echo.Context) (req *T) {
 	req = new(T)
+
 	err := c.Bind(req)
 	if err != nil {
 		panic(err)
@@ -27,18 +28,22 @@ func bindRequest[T any](c echo.Context) (req *T) {
 	if err != nil {
 		panic(err)
 	}
+
 	return
 }
 
 func getBody(c echo.Context) (b []byte) {
 	var err error
+
 	b, err = io.ReadAll(c.Request().Body)
 	if err != nil {
 		log.Warn().Err(err).Msg("读取请求体失败")
 	}
+
 	if b == nil {
 		b = make([]byte, 0)
 	}
+
 	return
 }
 
@@ -70,6 +75,7 @@ func addControllers(e *echo.Echo) {
 	e.POST("/feishu/message/apk", func(c echo.Context) error {
 		req := bindRequest[model.FeishuApkMessageRequest](c)
 		go service.NewFeishu().SendApkMessage(req)
+
 		return c.NoContent(http.StatusOK)
 	})
 
@@ -77,6 +83,7 @@ func addControllers(e *echo.Echo) {
 	e.POST("/feishu/message/review", func(c echo.Context) error {
 		req := bindRequest[model.FeishuSendUnderReviewMessageRequest](c)
 		go service.NewFeishu().SendUnderReviewMessage(req)
+
 		return c.NoContent(http.StatusOK)
 	})
 
@@ -84,6 +91,7 @@ func addControllers(e *echo.Echo) {
 	e.POST("/feishu/message/job", func(c echo.Context) error {
 		req := bindRequest[model.FeishuSendJobMessageRequest](c)
 		go service.NewFeishu().SendJobMessage(req)
+
 		return c.NoContent(http.StatusOK)
 	})
 }

@@ -13,6 +13,7 @@ func ListUsers(opt *gitlab.ListUsersOptions) (users []*gitlab.User, err error) {
 	}
 
 	var res *gitlab.Response
+
 	users, res, err = instance.client.Users.ListUsers(opt)
 	if err != nil {
 		return
@@ -20,7 +21,9 @@ func ListUsers(opt *gitlab.ListUsersOptions) (users []*gitlab.User, err error) {
 
 	if res.NextPage > 0 {
 		var moreUsers []*gitlab.User
+
 		opt.Page = res.NextPage
+
 		moreUsers, err = ListUsers(opt)
 		if err != nil {
 			return

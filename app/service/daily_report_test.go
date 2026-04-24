@@ -51,7 +51,7 @@ func TestIsSameDate(t *testing.T) {
 
 // 需要真实配置 + 真实数据库 + 真实云效 + 真实飞书群
 // 执行: go test ./app/service/ -run TestDailyReportRunEndToEnd -v
-func TestDailyReportRunEndToEnd(t *testing.T) {
+func TestDailyReportRunEndToEnd(_ *testing.T) {
 	testSetup()
 
 	NewDailyReport().Run()

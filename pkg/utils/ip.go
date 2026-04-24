@@ -12,7 +12,7 @@ import (
 )
 
 var (
-	ErrIpObtainFailed = errors.New("ip地址获取失败")
+	ErrIPObtainFailed = errors.New("ip地址获取失败")
 	IPRegexRule       = regexp.MustCompile(`(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)`)
 )
 
@@ -42,9 +42,11 @@ func getIPError(ip string, err error) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	if ip == "" {
-		return "", ErrIpObtainFailed
+		return "", ErrIPObtainFailed
 	}
+
 	return ip, nil
 }
 
@@ -54,7 +56,9 @@ func getMyIP12306() (string, error) {
 	var myIP struct {
 		IP string `json:"di"`
 	}
+
 	_, err := resty.New().R().SetResult(&myIP).Get(`https://exservice.12306.cn/excater/bonree/grip`)
+
 	return getIPError(myIP.IP, err)
 }
 
@@ -66,7 +70,9 @@ func getMyIP189() (string, error) {
 			IP string `json:"ip"`
 		} `json:"data"`
 	}
+
 	_, err := resty.New().R().SetResult(&myIP).Get("https://b.cloud.189.cn/getWebImUrl.action")
+
 	return getIPError(myIP.Data.IP, err)
 }
 
@@ -75,8 +81,10 @@ func getMyIPiQiyi() (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	str := res.String()
 	ip := IPRegexRule.FindString(str)
+
 	return getIPError(ip, nil)
 }
 
@@ -86,5 +94,6 @@ func getMyIPQQ() (string, error) {
 	}
 
 	_, err := resty.New().R().SetResult(&myIP).Get("https://r.inews.qq.com/api/ip2city?otype=json")
+
 	return getIPError(myIP.IP, err)
 }

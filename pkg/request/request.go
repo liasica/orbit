@@ -10,8 +10,8 @@ type Request struct {
 	client *resty.Client
 }
 
-func New(baseUrl string) *Request {
+func New(baseURL string) *Request {
 	return &Request{
-		client: resty.New().SetBaseURL(baseUrl),
+		client: resty.New().SetBaseURL(baseURL),
 	}
 }

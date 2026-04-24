@@ -39,8 +39,9 @@ func NewYunxiao() *YunxiaoService {
 func (s *YunxiaoService) UpdateRepositoryField() {
 	options := NewGitlab().GetProjects()
 
-	bugRepositoryId := yc.GetWorkitem(yc.WorkitemCategoryBug).Fields[yc.FieldRepository].Id
-	err := yunxiao.UpdateCustomField(bugRepositoryId, &entity.CustomField{
+	bugRepositoryID := yc.GetWorkitem(yc.WorkitemCategoryBug).Fields[yc.FieldRepository].ID
+
+	err := yunxiao.UpdateCustomField(bugRepositoryID, &entity.CustomField{
 		Name:    "代码仓库",
 		Options: options,
 	})
@@ -48,9 +49,9 @@ func (s *YunxiaoService) UpdateRepositoryField() {
 		log.Error().Err(err).Msg("更新云效仓库字段失败")
 	}
 
-	taskRepositoryId := yc.GetWorkitem(yc.WorkitemCategoryTask).Fields[yc.FieldRepository].Id
-	if bugRepositoryId != taskRepositoryId {
-		err = yunxiao.UpdateCustomField(bugRepositoryId, &entity.CustomField{
+	taskRepositoryID := yc.GetWorkitem(yc.WorkitemCategoryTask).Fields[yc.FieldRepository].ID
+	if bugRepositoryID != taskRepositoryID {
+		err = yunxiao.UpdateCustomField(bugRepositoryID, &entity.CustomField{
 			Name:    "代码仓库",
 			Options: options,
 		})
@@ -66,7 +67,7 @@ func (s *YunxiaoService) GetUserFromWorkitemCustomFieldValues(workitem *entity.W
 
 	cfg := yc.GetWorkitem(workitem.CategoryID)
 	for _, v := range workitem.CustomFieldValues {
-		if v.FieldID == cfg.Fields[field].Id {
+		if v.FieldID == cfg.Fields[field].ID {
 			for _, vv := range v.Values {
 				ids = append(ids, vv.Identifier)
 			}
@@ -98,6 +99,7 @@ func (s *YunxiaoService) Webhook(headers http.Header, body []byte) {
 
 	// 获取数据
 	node := new(yunxiao.WebhookWorkitemIdentifier)
+
 	err := sonic.Unmarshal(body, node)
 	if err != nil {
 		log.Error().Err(err).Msg("获取工作项 identifier 失败")
@@ -106,6 +108,7 @@ func (s *YunxiaoService) Webhook(headers http.Header, body []byte) {
 
 	// 获取工作项信息
 	var workitem *entity.Workitem
+
 	workitem, err = yunxiao.GetWorkitem(node.Identifier)
 	if err != nil {
 		log.Error().Err(err).Msgf("获取工作项信息失败: %s", node.Identifier)
@@ -133,22 +136,24 @@ func (s *YunxiaoService) Webhook(headers http.Header, body []byte) {
 
 // 处理工作项创建
 func (s *YunxiaoService) hookActionWorkitemCreated(_ http.Header, workitem *entity.Workitem) {
-	var userIds []string
+	var userIDs []string
 	// 负责人
 	if workitem.AssignedTo == nil {
 		log.Warn().Msgf("工作项 %s 未分配负责人，跳过处理", workitem.SerialNumber)
 		return
 	}
-	userIds = append(userIds, workitem.AssignedTo.ID)
+
+	userIDs = append(userIDs, workitem.AssignedTo.ID)
 
 	// 参与者
 	for _, u := range workitem.Participants {
-		userIds = append(userIds, u.ID)
+		userIDs = append(userIDs, u.ID)
 	}
 
-	users := s.GetUsers(userIds...)
+	users := s.GetUsers(userIDs...)
 
 	theme := "blue"
+
 	if workitem.CategoryID == yc.WorkitemCategoryBug {
 		theme = "red"
 	}
@@ -161,6 +166,7 @@ func (s *YunxiaoService) hookActionWorkitemCreated(_ http.Header, workitem *enti
 	url := fmt.Sprintf("https://devops.aliyun.com/projex/bug/%s", workitem.SerialNumber)
 
 	icon := config.Get().Feishu.Icons.Task
+
 	if workitem.CategoryID == yc.WorkitemCategoryBug {
 		icon = config.Get().Feishu.Icons.Bug
 	}
@@ -168,14 +174,14 @@ func (s *YunxiaoService) hookActionWorkitemCreated(_ http.Header, workitem *enti
 	// 给指定人员发送卡片消息
 	for _, u := range users {
 		NewFeishu().SendJobMessage(&model.FeishuSendJobMessageRequest{
-			ReceiveIdType: feishu.ReceiveIdTypeUserID,
-			ReceiveId:     u.LarkUserID,
+			ReceiveIDType: feishu.ReceiveIDTypeUserID,
+			ReceiveID:     u.LarkUserID,
 			ID:            workitem.SerialNumber,
 			Title:         workitem.Subject,
 			Category:      workitem.CategoryID.Text(),
 			Theme:         theme,
 			Description:   desc,
-			Url:           url,
+			URL:           url,
 			Icon:          icon,
 			Status:        workitem.Status.Name,
 		})
@@ -186,6 +192,7 @@ func (s *YunxiaoService) hookActionWorkitemCreated(_ http.Header, workitem *enti
 func (s *YunxiaoService) hookActionWorkitemStatusChanged(headers http.Header, workitem *entity.Workitem) {
 	// 获取 status from / to
 	from := headers.Get(yunxiao.HookHeaderStatusFrom)
+
 	to := headers.Get(yunxiao.HookHeaderStatusTo)
 	if from == "" || to == "" {
 		log.Warn().Msg("缺少状态变更信息")
@@ -194,6 +201,7 @@ func (s *YunxiaoService) hookActionWorkitemStatusChanged(headers http.Header, wo
 
 	// 打开 / 重新打开 → 处理中
 	f := yc.WorkflowStatus(from)
+
 	t := yc.WorkflowStatus(to)
 	if (f == yc.WorkflowStatusOpen || f == yc.WorkflowStatusReopen) && t == yc.WorkflowStatusInProgress {
 		s.statusOpenToInprogress(f, t, workitem)
@@ -215,6 +223,7 @@ func (s *YunxiaoService) statusOpenToInprogress(from, to yc.WorkflowStatus, work
 
 	// 添加评论
 	created := "未自动创建 gitlab 分支"
+
 	defer func() {
 		_, err = yunxiao.NewCreateWorkitemCommentRequest(workitem.ID, fmt.Sprintf("状态: %s → %s\n\n%s, 创建命令: \n```\ngit checkout -b %s\n```", from.Text(), to.Text(), created, branch)).Do()
 		if err != nil {
@@ -225,8 +234,9 @@ func (s *YunxiaoService) statusOpenToInprogress(from, to yc.WorkflowStatus, work
 
 	// 获取 代码仓库 字段
 	var pid string
+
 	for _, field := range workitem.CustomFieldValues {
-		if field.FieldID == cfg.Fields[yc.FieldRepository].Id {
+		if field.FieldID == cfg.Fields[yc.FieldRepository].ID {
 			pid = field.Values[0].Identifier
 			break
 		}
@@ -239,6 +249,7 @@ func (s *YunxiaoService) statusOpenToInprogress(from, to yc.WorkflowStatus, work
 
 	// 创建gitlab分支
 	var b *git.Branch
+
 	b, err = gitlab.CreateBranch(pid, branch, "")
 	if err != nil {
 		log.Error().Err(err).Msgf("创建 Gitlab 分支 %s 失败", branch)
@@ -251,6 +262,7 @@ func (s *YunxiaoService) statusOpenToInprogress(from, to yc.WorkflowStatus, work
 // 处理待审查工作项
 func (s *YunxiaoService) hookActionWorkitemUnderReview(_ http.Header, workitem *entity.Workitem) {
 	theme := "blue"
+
 	if workitem.CategoryID == yc.WorkitemCategoryBug {
 		theme = "red"
 	}
@@ -266,9 +278,9 @@ func (s *YunxiaoService) hookActionWorkitemUnderReview(_ http.Header, workitem *
 		return
 	}
 
-	userIds := make([]string, len(users))
+	userIDs := make([]string, len(users))
 	for i, u := range users {
-		userIds[i] = u.LarkUserID
+		userIDs[i] = u.LarkUserID
 	}
 
 	// 发送待审查消息
@@ -278,8 +290,8 @@ func (s *YunxiaoService) hookActionWorkitemUnderReview(_ http.Header, workitem *
 		Category:    workitem.CategoryID.Text(),
 		Theme:       theme,
 		Description: desc,
-		ReviewUsers: strings.Join(userIds, ","),
-		Url:         fmt.Sprintf("https://devops.aliyun.com/projex/bug/%s", workitem.SerialNumber),
+		ReviewUsers: strings.Join(userIDs, ","),
+		URL:         fmt.Sprintf("https://devops.aliyun.com/projex/bug/%s", workitem.SerialNumber),
 	})
 }
 
@@ -287,7 +299,6 @@ func (s *YunxiaoService) hookActionWorkitemUnderReview(_ http.Header, workitem *
 func (s *YunxiaoService) hookActionWorkitemReviewed(_ http.Header, workitem *entity.Workitem) {
 	// TODO: 更新已发送的消息卡片
 	// https://open.feishu.cn/document/server-docs/im-v1/message-card/patch?appId=cli_a701f0e47075100d
-
 	ctx := context.Background()
 
 	// 查询卡片
@@ -299,9 +310,11 @@ func (s *YunxiaoService) hookActionWorkitemReviewed(_ http.Header, workitem *ent
 
 	// 获取修改人
 	var users []*ent.User
+
 	if workitem.Modifier != nil {
 		users = s.GetUsers(workitem.Modifier.ID)
 	}
+
 	if len(users) == 0 {
 		users = s.GetUserFromWorkitemCustomFieldValues(workitem, yc.FieldReviewUser)
 	}
@@ -314,6 +327,7 @@ func (s *YunxiaoService) hookActionWorkitemReviewed(_ http.Header, workitem *ent
 	}
 
 	t := time.Now()
+
 	if workitem.GmtModified > 0 {
 		t = time.UnixMilli(workitem.GmtModified)
 	}
@@ -322,12 +336,12 @@ func (s *YunxiaoService) hookActionWorkitemReviewed(_ http.Header, workitem *ent
 	_, err := feishu.PatchCardMessage(ctx, em.MessageID, &callback.Card{
 		Type: "template",
 		Data: &feishu.InteractiveTemplateMessageData[feishu.ReviewedMessage]{
-			TemplateId: config.Get().Feishu.Message.Reviewed.TemplateId,
+			TemplateID: config.Get().Feishu.Message.Reviewed.TemplateID,
 			TemplateVariable: &feishu.ReviewedMessage{
 				ID:            workitem.SerialNumber,
 				Title:         workitem.Subject,
 				Category:      workitem.CategoryID.Text(),
-				Url:           fmt.Sprintf("https://devops.aliyun.com/projex/bug/%s", workitem.SerialNumber),
+				URL:           fmt.Sprintf("https://devops.aliyun.com/projex/bug/%s", workitem.SerialNumber),
 				ReviewedUsers: reviewedUsers,
 				ReviewedTime:  t.Format(time.DateTime),
 			},
@@ -339,7 +353,9 @@ func (s *YunxiaoService) hookActionWorkitemReviewed(_ http.Header, workitem *ent
 	}
 
 	// 更新数据库
-	_, err = ent.Database.Message.UpdateOne(em).SetType(message.TypeReviewed).Save(ctx)
+	if _, err = ent.Database.Message.UpdateOne(em).SetType(message.TypeReviewed).Save(ctx); err != nil {
+		log.Error().Err(err).Msgf("更新工作项 %s 消息记录失败", workitem.SerialNumber)
+	}
 }
 
 // UpdateStatusByID 更新工作项状态
@@ -350,8 +366,9 @@ func (s *YunxiaoService) UpdateStatusByID(id string, status yc.WorkflowStatus) {
 		log.Error().Err(err).Msg("无法标记工作项状态为已解决：获取工作项失败")
 		return
 	}
+
 	err = yunxiao.UpdateWorkitem(workitem.ID, map[string]string{
-		yc.FieldStatus: yc.GetWorkflowStatus(workitem.CategoryID, status).Id,
+		yc.FieldStatus: yc.GetWorkflowStatus(workitem.CategoryID, status).ID,
 	})
 	if err != nil {
 		log.Error().Err(err).Msg("标记工作项状态为已解决失败")

@@ -35,6 +35,7 @@ func (s *DailyReportService) loadOrInitState() (*ent.DailyReportState, error) {
 	if err != nil && !ent.IsNotFound(err) {
 		return nil, err
 	}
+
 	if state != nil {
 		return state, nil
 	}
@@ -48,6 +49,7 @@ func (s *DailyReportService) resolveFrom(state *ent.DailyReportState, now time.T
 	if state != nil && state.LastSentAt != nil {
 		return state.LastSentAt.In(loc)
 	}
+
 	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
 }
 
@@ -59,7 +61,9 @@ func (s *DailyReportService) saveLastSentAt(t time.Time) error {
 	if err != nil {
 		return err
 	}
+
 	_, err = ent.Database.DailyReportState.UpdateOne(state).SetLastSentAt(t).Save(ctx)
+
 	return err
 }
 
@@ -75,16 +79,20 @@ func joinLines(items []*entity.Workitem) string {
 	if len(items) == 0 {
 		return "今日无"
 	}
+
 	lines := make([]string, 0, len(items))
 	for _, w := range items {
 		if w == nil {
 			continue
 		}
+
 		lines = append(lines, formatLine(w))
 	}
+
 	if len(lines) == 0 {
 		return "今日无"
 	}
+
 	return strings.Join(lines, "\n")
 }
 
@@ -94,6 +102,7 @@ func (s *DailyReportService) renderCompleted(items []*entity.Workitem, err error
 		log.Error().Err(err).Msg("获取已解决工作项失败")
 		return "已解决数据获取失败"
 	}
+
 	return joinLines(items)
 }
 
@@ -103,6 +112,7 @@ func (s *DailyReportService) renderReview(items []*entity.Workitem, err error) s
 		log.Error().Err(err).Msg("获取待审查工作项失败")
 		return "待审查数据获取失败"
 	}
+
 	return joinLines(items)
 }
 
@@ -121,26 +131,29 @@ func (s *DailyReportService) queryReview(from, to time.Time) ([]*entity.Workitem
 	}
 	log.Warn().Err(err).Msg("云效查询待审查失败, 尝试从本地消息表兜底")
 
-	fallback, fbErr := s.queryReviewFromMessage(from, to)
-	if fbErr != nil {
+	fallback, snagErr := s.queryReviewFromMessage(from, to)
+	if snagErr != nil {
 		return nil, fmt.Errorf("主查询与兜底均失败: %w", err)
 	}
+
 	return fallback, nil
 }
 
 // queryByStatus 对 Bug 和 Task 分别调用 ListChangedWorkitems 并聚合
 func (s *DailyReportService) queryByStatus(status yc.WorkflowStatus, from, to time.Time) ([]*entity.Workitem, error) {
 	var items []*entity.Workitem
+
 	for _, category := range []yc.WorkitemCategory{yc.WorkitemCategoryBug, yc.WorkitemCategoryTask} {
-		statusId := yc.GetWorkflowStatus(category, status).Id
-		if statusId == "" {
+		statusID := yc.GetWorkflowStatus(category, status).ID
+		if statusID == "" {
 			continue
 		}
 
-		sub, err := yunxiao.ListChangedWorkitems(category, []string{statusId}, from, to)
+		sub, err := yunxiao.ListChangedWorkitems(category, []string{statusID}, from, to)
 		if err != nil {
 			return nil, err
 		}
+
 		items = append(items, sub...)
 	}
 
@@ -179,18 +192,22 @@ func (s *DailyReportService) queryReviewFromMessage(from, to time.Time) ([]*enti
 			ID    string `json:"ID"`
 			Title string `json:"Title"`
 		}
+
 		if len(r.Varaibales) > 0 {
 			_ = sonic.Unmarshal(r.Varaibales, &payload)
 		}
+
 		sn := payload.ID
 		if sn == "" && r.WorkitemID != nil {
 			sn = *r.WorkitemID
 		}
+
 		items = append(items, &entity.Workitem{
 			SerialNumber: sn,
 			Subject:      payload.Title,
 		})
 	}
+
 	return items, nil
 }
 
@@ -201,9 +218,12 @@ func (s *DailyReportService) Run() {
 		log.Error().Err(err).Msg("日报加载时区失败, 跳过本次运行")
 		return
 	}
+
 	now := time.Now().In(loc)
 
-	state, err := s.loadOrInitState()
+	var state *ent.DailyReportState
+
+	state, err = s.loadOrInitState()
 	if err != nil {
 		log.Error().Err(err).Msg("加载日报状态失败, 跳过本次运行")
 		return
@@ -222,16 +242,19 @@ func (s *DailyReportService) Run() {
 	to := now
 	log.Info().Time("from", from).Time("to", to).Msg("日报 Run 开始")
 
-	completed, completedErr := s.queryCompleted(from, to)
-	review, reviewErr := s.queryReview(from, to)
+	var completed []*entity.Workitem
+
+	completed, err = s.queryCompleted(from, to)
+
+	completedText := s.renderCompleted(completed, err)
+
+	review, snagErr := s.queryReview(from, to)
+	reviewText := s.renderReview(review, snagErr)
 
 	log.Info().
 		Int("completed", len(completed)).
 		Int("review", len(review)).
 		Msg("日报查询完成")
-
-	completedText := s.renderCompleted(completed, completedErr)
-	reviewText := s.renderReview(review, reviewErr)
 
 	err = NewFeishu().SendDailyReportMessage(&model.FeishuSendDailyReportMessageRequest{
 		Completed: completedText,
@@ -254,5 +277,6 @@ func (s *DailyReportService) Run() {
 func isSameDate(a, b time.Time) bool {
 	ay, am, ad := a.Date()
 	by, bm, bd := b.Date()
+
 	return ay == by && am == bm && ad == bd
 }

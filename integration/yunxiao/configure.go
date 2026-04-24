@@ -15,11 +15,12 @@ func GetConfigure() (m map[yc.WorkitemCategory]yc.Workitem, err error) {
 
 	// 获取所有工作项类型
 	for category, wc := range m {
-		typeId := wc.TypeId
+		typeID := wc.TypeID
 
 		// 获取字段配置
 		var fields []entity.Field
-		fields, err = GetWorkitemTypeFieldConfig(typeId)
+
+		fields, err = GetWorkitemTypeFieldConfig(typeID)
 		if err != nil {
 			return
 		}
@@ -28,7 +29,7 @@ func GetConfigure() (m map[yc.WorkitemCategory]yc.Workitem, err error) {
 			for k, v := range wc.Fields {
 				if v.Name == field.Name {
 					m[category].Fields[k] = yc.WorkitemField{
-						Id:   field.Id,
+						ID:   field.ID,
 						Name: field.Name,
 					}
 				}
@@ -37,7 +38,8 @@ func GetConfigure() (m map[yc.WorkitemCategory]yc.Workitem, err error) {
 
 		// 获取工作流配置
 		var workflow entity.Workflow
-		workflow, err = GetWorkitemWorkflow(typeId)
+
+		workflow, err = GetWorkitemWorkflow(typeID)
 		if err != nil {
 			return
 		}
@@ -45,7 +47,7 @@ func GetConfigure() (m map[yc.WorkitemCategory]yc.Workitem, err error) {
 		for _, status := range workflow.Statuses {
 			for k, v := range wc.Workflow {
 				if v.Name == status.Name {
-					v.Id = status.Id
+					v.ID = status.ID
 					m[category].Workflow[k] = v
 				}
 			}

@@ -76,18 +76,18 @@ func (s WorkflowStatus) Text() string {
 }
 
 type Workitem struct {
-	TypeId   string                      `json:"typeId"`
+	TypeID   string                      `json:"typeId"`
 	Fields   map[Field]WorkitemField     `json:"fields"`
 	Workflow map[WorkflowStatus]Workflow `json:"workflow"`
 }
 
 type WorkitemField struct {
-	Id   string `json:"id"`   // 字段ID
+	ID   string `json:"id"`   // 字段ID
 	Name string `json:"name"` // 字段名称
 }
 
 type Workflow struct {
-	Id   string `json:"id"`
+	ID   string `json:"id"`
 	Name string `json:"name"`
 }
 
@@ -128,9 +128,11 @@ func Get() map[WorkitemCategory]Workitem {
 	if instance == nil {
 		instance = &Configure{}
 	}
+
 	if instance.v.Load() == nil {
 		instance.v.Store(make(map[WorkitemCategory]Workitem))
 	}
+
 	return instance.v.Load().(map[WorkitemCategory]Workitem)
 }
 

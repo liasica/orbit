@@ -6,8 +6,8 @@ package service
 
 import "testing"
 
-func TestStoreProjects(t *testing.T) {
+func TestStoreProjects(_ *testing.T) {
 	testSetup()
-	
+
 	NewGitlab().StoreProjects()
 }

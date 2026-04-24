@@ -31,7 +31,7 @@ func NewFeishu() *FeishuService {
 }
 
 // SaveMessage 保存飞书消息记录
-func (s *FeishuService) SaveMessage(resp *v1.CreateMessageResp, workitemId *string, req any, typ message.Type) {
+func (s *FeishuService) SaveMessage(resp *v1.CreateMessageResp, workitemID *string, req any, typ message.Type) {
 	if resp == nil || resp.Err != nil || resp.Data == nil {
 		log.Error().Msg("飞书消息响应数据为空，无法保存消息记录")
 		return
@@ -41,7 +41,7 @@ func (s *FeishuService) SaveMessage(resp *v1.CreateMessageResp, workitemId *stri
 
 	err := ent.Database.Message.Create().
 		SetMessageID(*resp.Data.MessageId).
-		SetNillableWorkitemID(workitemId).
+		SetNillableWorkitemID(workitemID).
 		SetVaraibales(b).
 		SetCreatedAt(time.Now()).
 		SetType(typ).
@@ -67,9 +67,9 @@ func (s *FeishuService) SendApkMessage(req *model.FeishuApkMessageRequest) {
 	}
 
 	data := feishu.CreateInteractiveMessageReq[feishu.ApkMessage](
-		cfg.TemplateId,
-		feishu.ReceiveIdTypeChatID,
-		config.Get().Feishu.ApkReleaseGroupId,
+		cfg.TemplateID,
+		feishu.ReceiveIDTypeChatID,
+		config.Get().Feishu.ApkReleaseGroupID,
 		msg,
 	)
 
@@ -77,7 +77,6 @@ func (s *FeishuService) SendApkMessage(req *model.FeishuApkMessageRequest) {
 	if err != nil {
 		log.Error().Err(err).Msg("发送飞书 apk 测试发包消息失败")
 	}
-	return
 }
 
 // SendUnderReviewMessage 发送待审查消息
@@ -89,14 +88,14 @@ func (s *FeishuService) SendUnderReviewMessage(req *model.FeishuSendUnderReviewM
 		Theme:       req.Theme,
 		Description: req.Description,
 		ReviewUsers: req.ReviewUsers,
-		Url:         req.Url,
+		URL:         req.URL,
 	}
 
 	cfg := config.Get().Feishu.Message.UnderReview
 	data := feishu.CreateInteractiveMessageReq[feishu.UnderReviewMessage](
-		cfg.TemplateId,
-		feishu.ReceiveIdTypeChatID,
-		config.Get().Feishu.DevopsGroupId,
+		cfg.TemplateID,
+		feishu.ReceiveIDTypeChatID,
+		config.Get().Feishu.DevopsGroupID,
 		msg,
 	)
 
@@ -118,16 +117,16 @@ func (s *FeishuService) SendJobMessage(req *model.FeishuSendJobMessageRequest) {
 		Category:    req.Category,
 		Theme:       req.Theme,
 		Description: req.Description,
-		Url:         req.Url,
+		URL:         req.URL,
 		Icon:        &feishu.MessageImageVaraibale{ImgKey: req.Icon},
 		Status:      req.Status,
 	}
 
 	cfg := config.Get().Feishu.Message.Job
 	data := feishu.CreateInteractiveMessageReq[feishu.JobMessage](
-		cfg.TemplateId,
-		req.ReceiveIdType,
-		req.ReceiveId,
+		cfg.TemplateID,
+		req.ReceiveIDType,
+		req.ReceiveID,
 		msg,
 	)
 
@@ -149,9 +148,9 @@ func (s *FeishuService) SendDailyReportMessage(req *model.FeishuSendDailyReportM
 
 	cfg := config.Get().Feishu.DailyReport
 	data := feishu.CreateInteractiveMessageReq[feishu.DailyReportMessage](
-		cfg.TemplateId,
-		feishu.ReceiveIdTypeChatID,
-		cfg.GroupId,
+		cfg.TemplateID,
+		feishu.ReceiveIDTypeChatID,
+		cfg.GroupID,
 		msg,
 	)
 
@@ -160,25 +159,33 @@ func (s *FeishuService) SendDailyReportMessage(req *model.FeishuSendDailyReportM
 		log.Error().Err(err).Msg("发送飞书日报消息失败")
 		return err
 	}
+
 	return nil
 }
 
 // HookCardActionTrigger 飞书卡片操作触发事件处理
 func (s *FeishuService) HookCardActionTrigger(_ context.Context, event *callback.CardActionTriggerEvent) (*callback.CardActionTriggerResponse, error) {
-	var card *callback.Card
-	toast := &callback.Toast{
-		Type:    "error",
-		Content: "未知错误",
-	}
+	var (
+		toast *callback.Toast
+		card  *callback.Card
+	)
 
 	if event.Event != nil && event.Event.Action != nil && event.Event.Action.Value != nil && event.Event.Operator != nil && event.Event.Operator.UserID != nil {
 		values := event.Event.Action.Value
+
 		action, _ := values["action"].(string)
 		switch action {
 		case "reviewed":
 			toast, card = s.cardActionReviewed(event, values)
 		case "job-inProgress":
 			toast, card = s.cardActionJobInProgress(event, values)
+		}
+	}
+
+	if toast == nil {
+		toast = &callback.Toast{
+			Type:    "error",
+			Content: "未知错误",
 		}
 	}
 
@@ -197,16 +204,17 @@ func (s *FeishuService) cardActionReviewed(event *callback.CardActionTriggerEven
 	category, _ := values["CATEGORY"].(string)
 	url, _ := values["URL"].(string)
 	allowedStr, _ := values["REVIEW_USERS"].(string)
-	userId := *event.Event.Operator.UserID
+	userID := *event.Event.Operator.UserID
 
 	if id != "" && title != "" && category != "" && url != "" && allowedStr != "" {
 		// 验证权限
 		allowed := strings.Split(allowedStr, ",")
-		if !slices.Contains(allowed, userId) {
+		if !slices.Contains(allowed, userID) {
 			toast = &callback.Toast{
 				Type:    "error",
 				Content: "您没有权限执行此操作",
 			}
+
 			return
 		}
 
@@ -220,14 +228,14 @@ func (s *FeishuService) cardActionReviewed(event *callback.CardActionTriggerEven
 		card = &callback.Card{
 			Type: "template",
 			Data: &feishu.InteractiveTemplateMessageData[feishu.ReviewedMessage]{
-				TemplateId: config.Get().Feishu.Message.Reviewed.TemplateId,
+				TemplateID: config.Get().Feishu.Message.Reviewed.TemplateID,
 				TemplateVariable: &feishu.ReviewedMessage{
 					ID:       id,
 					Title:    title,
 					Category: category,
-					Url:      url,
+					URL:      url,
 					ReviewedUsers: []*feishu.MessageUserVaraibale{
-						{ID: userId},
+						{ID: userID},
 					},
 					ReviewedTime: time.Now().Format(time.DateTime),
 				},
@@ -243,7 +251,7 @@ func (s *FeishuService) cardActionReviewed(event *callback.CardActionTriggerEven
 }
 
 // 更新工作中卡片
-func (s *FeishuService) cardActionJobInProgress(event *callback.CardActionTriggerEvent, values map[string]any) (toast *callback.Toast, card *callback.Card) {
+func (s *FeishuService) cardActionJobInProgress(_ *callback.CardActionTriggerEvent, _ map[string]any) (toast *callback.Toast, card *callback.Card) {
 	// TODO: 待实现
 	return
 }

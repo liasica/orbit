@@ -24,20 +24,20 @@ type FeishuSendUnderReviewMessageRequest struct {
 	Theme       string `json:"theme,omitempty" validate:"required"`
 	Description string `json:"description,omitempty" validate:"required"`
 	ReviewUsers string `json:"reviewUsers,omitempty" validate:"required"`
-	Url         string `json:"url,omitempty" validate:"required"`
+	URL         string `json:"url,omitempty" validate:"required"`
 }
 
 // FeishuSendJobMessageRequest 飞书新工作消息请求体
 type FeishuSendJobMessageRequest struct {
-	ReceiveIdType feishu.ReceiveIdType `json:"receiveIdType" validate:"required"`
-	ReceiveId     string               `json:"receiveId" validate:"required"`
+	ReceiveIDType feishu.ReceiveIDType `json:"receiveIdType" validate:"required"`
+	ReceiveID     string               `json:"receiveId" validate:"required"`
 
 	ID          string `json:"id,omitempty" validate:"required"`
 	Title       string `json:"title,omitempty" validate:"required"`
 	Category    string `json:"category,omitempty" validate:"required"`
 	Theme       string `json:"theme,omitempty" validate:"required"`
 	Description string `json:"description,omitempty" validate:"required"`
-	Url         string `json:"url,omitempty" validate:"required"`
+	URL         string `json:"url,omitempty" validate:"required"`
 	Icon        string `json:"icon,omitempty" validate:"required"`
 	Status      string `json:"status,omitempty" validate:"required"`
 }

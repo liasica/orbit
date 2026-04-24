@@ -28,7 +28,9 @@ func (s *Serialization) Deserialize(data []byte, v interface{}) error {
 			return err
 		}
 		log.Error().Bytes("data", data).Msg("飞书接口返回错误")
+
 		return &codeErr
 	}
+
 	return sonic.Unmarshal(data, v)
 }

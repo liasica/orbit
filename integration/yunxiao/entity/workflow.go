@@ -5,15 +5,15 @@
 package entity
 
 type Workflow struct {
-	DefaultStatusId string           `json:"defaultStatusId,omitempty"`
-	Id              string           `json:"id,omitempty"`
+	DefaultStatusID string           `json:"defaultStatusId,omitempty"`
+	ID              string           `json:"id,omitempty"`
 	Name            string           `json:"name,omitempty"`
 	Statuses        []WorkflowStatus `json:"statuses,omitempty"`
 }
 
 type WorkflowStatus struct {
 	DisplayName string `json:"displayName,omitempty"`
-	Id          string `json:"id,omitempty"`
+	ID          string `json:"id,omitempty"`
 	Name        string `json:"name,omitempty"`
 	NameEn      string `json:"nameEn,omitempty"`
 }

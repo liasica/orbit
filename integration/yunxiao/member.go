@@ -7,11 +7,12 @@ package yunxiao
 import "github.com/liasica/orbit/integration/yunxiao/entity"
 
 // ListProjectMembers 获取项目成员列表
-func ListProjectMembers() (data []entity.Memeber, err error) {
+func ListProjectMembers() (data []entity.Member, err error) {
 	_, err = instance.client.R().
-		SetPathParam("organizationId", instance.organizationId).
-		SetPathParam("id", instance.projectId).
+		SetPathParam("organizationId", instance.organizationID).
+		SetPathParam("id", instance.projectID).
 		SetResult(&data).
 		Get("/oapi/v1/projex/organizations/{organizationId}/projects/{id}/members")
+
 	return
 }

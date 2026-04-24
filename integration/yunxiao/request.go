@@ -17,10 +17,12 @@ import (
 func Unmarshal[T any](data []byte, v *T) error {
 	if val, err := sonic.Get(data, "errorCode"); err == nil && val.Exists() {
 		var errResp entity.ErrorResponse
+
 		err = sonic.Unmarshal(data, &errResp)
 		if err != nil {
 			return err
 		}
+
 		return errResp
 	}
 
@@ -40,8 +42,8 @@ func NewRequest[T any]() *Request[T] {
 // Do 发送请求并处理响应
 func (r *Request[T]) Do() (data T, err error) {
 	var res *resty.Response
-	res, err = r.Send()
 
+	res, err = r.Send()
 	if err != nil {
 		return
 	}
@@ -59,6 +61,7 @@ func (r *Request[T]) Do() (data T, err error) {
 		case *entity.ErrorResponse:
 			err = v
 		}
+
 		if err != nil {
 			return
 		}
@@ -70,9 +73,11 @@ func (r *Request[T]) Do() (data T, err error) {
 		}
 
 		err = errors.New("请求失败，未知错误")
+
 		return
 	}
 
 	err = sonic.Unmarshal(b, &data)
+
 	return
 }

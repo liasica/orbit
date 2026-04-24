@@ -21,6 +21,7 @@ func ListProjects(opt *gitlab.ListProjectsOptions) (ps []*gitlab.Project, err er
 	}
 
 	var res *gitlab.Response
+
 	ps, res, err = instance.client.Projects.ListProjects(opt)
 	if err != nil {
 		return
@@ -28,7 +29,9 @@ func ListProjects(opt *gitlab.ListProjectsOptions) (ps []*gitlab.Project, err er
 
 	if res.NextPage > 0 {
 		var morePs []*gitlab.Project
+
 		opt.Page = res.NextPage
+
 		morePs, err = ListProjects(opt)
 		if err != nil {
 			return

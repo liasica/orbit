@@ -75,14 +75,15 @@ func TestListChangedWorkitems(t *testing.T) {
 	now := time.Now()
 	from := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 
-	resolvedId := yc.GetWorkflowStatus(yc.WorkitemCategoryTask, yc.WorkflowStatusUnderReview).Id
-	require.NotEmpty(t, resolvedId, "未加载到 Resolved 状态 id, 请确认 yunxiao.yaml 已加载")
+	resolvedID := yc.GetWorkflowStatus(yc.WorkitemCategoryTask, yc.WorkflowStatusUnderReview).ID
+	require.NotEmpty(t, resolvedID, "未加载到 Resolved 状态 id, 请确认 yunxiao.yaml 已加载")
 
-	items, err := ListChangedWorkitems(yc.WorkitemCategoryTask, []string{resolvedId}, from, now)
+	items, err := ListChangedWorkitems(yc.WorkitemCategoryTask, []string{resolvedID}, from, now)
 	require.NoError(t, err)
 
 	loc, _ := time.LoadLocation("Asia/Shanghai")
 	t.Logf("返回 %d 条", len(items))
+
 	for _, w := range items {
 		require.NotEmpty(t, w.SerialNumber)
 		require.NotEmpty(t, w.Subject)

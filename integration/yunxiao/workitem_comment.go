@@ -37,11 +37,11 @@ func CreateWorkitemCommentWithFormatType(formatType CommentFormatType) CreateWor
 	}
 }
 
-var _ = CreateWorkitemCommentWithParentId
+var _ = CreateWorkitemCommentWithParentID
 
-func CreateWorkitemCommentWithParentId(parentId string) CreateWorkitemCommentOption {
+func CreateWorkitemCommentWithParentID(parentID string) CreateWorkitemCommentOption {
 	return func(req *CreateWorkitemCommentRequest) {
-		req.params.ParentId = &parentId
+		req.params.ParentId = &parentID
 	}
 }
 
@@ -57,6 +57,7 @@ func NewCreateWorkitemCommentRequest(identifier, content string, options ...Crea
 	for _, opt := range options {
 		opt(req)
 	}
+
 	return
 }
 
@@ -71,10 +72,11 @@ func (req *CreateWorkitemCommentRequest) Do() (*devops.CreateWorkitemCommentResp
 		if err != nil {
 			return nil, fmt.Errorf("转换 workitemIdentifier 失败: %w", err)
 		}
+
 		req.params.WorkitemIdentifier = &data.ID
 	}
 
-	res, err := instance.sdk.CreateWorkitemComment(&instance.organizationId, &req.params)
+	res, err := instance.sdk.CreateWorkitemComment(&instance.organizationID, &req.params)
 	if err != nil {
 		return nil, err
 	}

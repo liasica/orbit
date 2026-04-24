@@ -31,39 +31,48 @@ func (s *UserService) Sync() {
 	ctx := context.Background()
 
 	// 获取飞书用户列表
-	fsUsers, err := feishu.FindUserByDepartment(ctx, config.Get().Feishu.DepartmentId)
+	fsUsers, err := feishu.FindUserByDepartment(ctx, config.Get().Feishu.DepartmentID)
 	if err != nil {
 		log.Error().Err(err).Msg("获取飞书用户列表失败")
 		return
 	}
+
 	fsUsersMap := make(map[string]*larkcontact.User)
+
 	for _, fsUser := range fsUsers {
 		if fsUser.Name == nil || fsUser.UserId == nil || fsUser.OpenId == nil || fsUser.UnionId == nil {
 			continue
 		}
+
 		fsUsersMap[*fsUser.Name] = fsUser
 	}
 
 	// 获取云效用户列表
-	var yxUsers []entity.Memeber
+	var yxUsers []entity.Member
+
 	yxUsers, err = yunxiao.ListProjectMembers()
 	if err != nil {
 		log.Error().Err(err).Msg("获取云效用户列表失败")
 		return
 	}
-	yxUsersMap := make(map[string]entity.Memeber)
+
+	yxUsersMap := make(map[string]entity.Member)
+
 	for _, ycUser := range yxUsers {
 		yxUsersMap[ycUser.UserName] = ycUser
 	}
 
 	// 获取 gitlab 用户列表
 	var glUsers []*git.User
+
 	glUsers, err = gitlab.ListUsers(nil)
 	if err != nil {
 		log.Error().Err(err).Msg("获取 GitLab 用户列表失败")
 		return
 	}
+
 	glUsersMap := make(map[string]*git.User)
+
 	for _, glUser := range glUsers {
 		glUsersMap[glUser.Name] = glUser
 	}
@@ -80,9 +89,10 @@ func (s *UserService) Sync() {
 			log.Warn().Str("name", name).Msg("云效用户不存在，跳过")
 			continue
 		}
-		creator.SetYunxiaoUserID(ycUser.UserId)
+		creator.SetYunxiaoUserID(ycUser.UserID)
 
 		var glUser *git.User
+
 		glUser, ok = glUsersMap[name]
 		if !ok {
 			log.Warn().Str("name", name).Msg("GitLab 用户不存在，跳过")
@@ -94,7 +104,6 @@ func (s *UserService) Sync() {
 			OnConflictColumns(user.FieldLarkUserID).
 			UpdateNewValues().
 			Exec(ctx)
-
 		if err != nil {
 			log.Error().Err(err).Str("name", name).Msg("创建或更新用户失败")
 		}

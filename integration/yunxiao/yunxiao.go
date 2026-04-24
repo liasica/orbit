@@ -25,11 +25,11 @@ import (
 )
 
 type Yunxiao struct {
-	accessKeyId     string
+	accessKeyID     string
 	accessKeySecret string
 
-	organizationId string
-	projectId      string
+	organizationID string
+	projectID      string
 
 	webhookSecret string
 
@@ -47,10 +47,10 @@ func Setup() {
 		cfg := config.Get().Yunxiao
 
 		instance = &Yunxiao{
-			accessKeyId:     cfg.AccessKeyId,
+			accessKeyID:     cfg.AccessKeyID,
 			accessKeySecret: cfg.AccessKeySecret,
-			organizationId:  cfg.OrganizationId,
-			projectId:       cfg.ProjectId,
+			organizationID:  cfg.OrganizationID,
+			projectID:       cfg.ProjectID,
 			webhookSecret:   cfg.Webhook.Secret,
 			client: resty.New().
 				SetDebug(cfg.Debug).
@@ -68,13 +68,15 @@ func Setup() {
 							return fmt.Errorf("请求失败: %v", v)
 						}
 					}
+
 					return nil
 				}),
 		}
 
 		var err error
+
 		instance.sdk, err = devops.NewClient(&openapi.Config{
-			AccessKeyId:     tea.String(cfg.AccessKeyId),
+			AccessKeyId:     tea.String(cfg.AccessKeyID),
 			AccessKeySecret: tea.String(cfg.AccessKeySecret),
 			Endpoint:        tea.String("devops.cn-hangzhou.aliyuncs.com"),
 		})

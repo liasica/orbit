@@ -31,11 +31,13 @@ func Run(addr string) {
 
 	// 添加中间件
 	recoverConfig := middleware.DefaultRecoverConfig
+
 	recoverConfig.LogErrorFunc = func(_ echo.Context, err error, stack []byte) error {
 		log.Error().
 			Err(err).
 			Bytes("stack", stack).
 			Msg("[RECOVER] 捕获HTTP未处理崩溃")
+
 		return err
 	}
 	e.Use(
@@ -71,12 +73,13 @@ func Run(addr string) {
 	addControllers(e)
 
 	// 获取IP地址
-	myIp, err := utils.GetMyIP()
+	myIP, err := utils.GetMyIP()
 	if err != nil {
 		log.Fatal().Err(err).Msg("获取本机IP地址失败")
 	}
 
 	ctx := context.Background()
+
 	sig, stop := signal.NotifyContext(ctx, syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
 
@@ -87,10 +90,11 @@ func Run(addr string) {
 		}
 	}()
 
-	log.Info().Msgf("REST API 服务已启动，监听地址: %s, 公网IP地址: %s", addr, myIp)
+	log.Info().Msgf("REST API 服务已启动，监听地址: %s, 公网IP地址: %s", addr, myIP)
 
 	// 当中断信号发生时，关闭服务器并返回
 	<-sig.Done()
+
 	err = e.Shutdown(ctx)
 	if err != nil {
 		log.Fatal().Err(err).Msg("服务器关闭失败")

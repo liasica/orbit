@@ -21,8 +21,11 @@ import (
 func testSetup() {
 	// 设置全局时区
 	tz := "Asia/Shanghai"
+
 	_ = os.Setenv("TZ", tz)
+
 	loc, _ := time.LoadLocation(tz)
+
 	time.Local = loc
 
 	// 日志初始化

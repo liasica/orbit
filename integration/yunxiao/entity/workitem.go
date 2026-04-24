@@ -50,6 +50,6 @@ type WorkitemType struct {
 	DefaultType   bool                `json:"defaultType,omitempty"`
 	GmtAdd        int64               `json:"gmtAdd,omitempty"`
 	AddUser       *IDName             `json:"addUser,omitempty"`
-	Id            string              `json:"id,omitempty"`
-	CategoryId    yc.WorkitemCategory `json:"categoryId,omitempty"`
+	ID            string              `json:"id,omitempty"`
+	CategoryID    yc.WorkitemCategory `json:"categoryId,omitempty"`
 }

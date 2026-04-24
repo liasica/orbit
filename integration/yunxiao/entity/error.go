@@ -14,7 +14,7 @@ type ErrorResponse struct {
 	ErrorMessage string `json:"errorMessage"`
 	ErrorMsg     string `json:"errorMsg"`
 	Success      bool   `json:"success"`
-	TraceId      string `json:"traceId"`
+	TraceID      string `json:"traceId"`
 }
 
 func (r ErrorResponse) Error() string {
@@ -28,6 +28,7 @@ func (r ErrorResponse) Error() string {
 	builder.WriteString(", success: ")
 	builder.WriteString(strconv.FormatBool(r.Success))
 	builder.WriteString(", traceId: ")
-	builder.WriteString(r.TraceId)
+	builder.WriteString(r.TraceID)
+
 	return builder.String()
 }
